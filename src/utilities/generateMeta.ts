@@ -4,11 +4,12 @@ import type { Media, Page, Post, Config } from '../payload-types'
 
 import { mergeOpenGraph } from './mergeOpenGraph'
 import { getServerSideURL } from './getURL'
+import { SITE_DESCRIPTION, SITE_NAME } from './site'
 
 const getImageURL = (image?: Media | Config['db']['defaultIDType'] | null) => {
   const serverUrl = getServerSideURL()
 
-  let url = serverUrl + '/website-template-OG.webp'
+  let url: string | undefined
 
   if (image && typeof image === 'object' && 'url' in image) {
     const ogUrl = image.sizes?.og?.url
@@ -24,16 +25,17 @@ export const generateMeta = async (args: {
 }): Promise<Metadata> => {
   const { doc } = args
 
-  const ogImage = getImageURL(doc?.meta?.image)
+  const heroImage = doc && 'hero' in doc ? doc.hero?.media : undefined
+  const ogImage = getImageURL(doc?.meta?.image || heroImage)
 
-  const title = doc?.meta?.title
-    ? doc?.meta?.title + ' | Payload Website Template'
-    : 'Payload Website Template'
+  const pageTitle = doc?.meta?.title || (doc?.slug === 'home' ? null : doc?.title)
+  const title = pageTitle ? `${pageTitle} | ${SITE_NAME}` : SITE_NAME
+  const description = doc?.meta?.description || SITE_DESCRIPTION
 
   return {
-    description: doc?.meta?.description,
+    description,
     openGraph: mergeOpenGraph({
-      description: doc?.meta?.description || '',
+      description,
       images: ogImage
         ? [
             {

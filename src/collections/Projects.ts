@@ -1,3 +1,4 @@
+import { revalidateSite, revalidateSiteAfterDelete } from '../hooks/revalidateSite'
 import type { CollectionConfig } from 'payload'
 import { slugField } from 'payload'
 
@@ -5,6 +6,10 @@ export const Projects: CollectionConfig = {
   slug: 'projects',
   admin: {
     useAsTitle: 'title',
+  },
+  hooks: {
+    afterChange: [revalidateSite],
+    afterDelete: [revalidateSiteAfterDelete],
   },
   fields: [
     {

@@ -907,6 +907,9 @@ export interface Team {
   id: number;
   name: string;
   position: string;
+  specialty?: ('photographer' | 'designer' | 'smm' | 'videographer' | 'targeting') | null;
+  bio?: string | null;
+  works?: (number | Media)[] | null;
   photo: number | Media;
   instagramUrl?: string | null;
   featured?: boolean | null;
@@ -1590,6 +1593,9 @@ export interface ProjectsSelect<T extends boolean = true> {
 export interface TeamSelect<T extends boolean = true> {
   name?: T;
   position?: T;
+  specialty?: T;
+  bio?: T;
+  works?: T;
   photo?: T;
   instagramUrl?: T;
   featured?: T;

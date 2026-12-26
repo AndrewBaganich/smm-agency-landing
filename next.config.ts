@@ -22,6 +22,9 @@ const nextConfig: NextConfig = {
       {
         pathname: '/api/media/file/**',
       },
+      {
+        pathname: '/hero/**',
+      },
     ],
     qualities: [100],
     remotePatterns: [

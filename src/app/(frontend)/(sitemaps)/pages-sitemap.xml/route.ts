@@ -31,15 +31,33 @@ const getPagesSitemap = unstable_cache(
 
     const dateFallback = new Date().toISOString()
 
+    const projects = await payload.find({
+      collection: 'projects',
+      depth: 0,
+      pagination: false,
+      select: {
+        slug: true,
+        updatedAt: true,
+      },
+    })
+
     const defaultSitemap = [
       {
-        loc: `${SITE_URL}/search`,
+        loc: `${SITE_URL}/photographers`,
         lastmod: dateFallback,
       },
       {
-        loc: `${SITE_URL}/posts`,
+        loc: `${SITE_URL}/courses`,
         lastmod: dateFallback,
       },
+      {
+        loc: `${SITE_URL}/portfolio`,
+        lastmod: dateFallback,
+      },
+      ...projects.docs.map((project) => ({
+        loc: `${SITE_URL}/portfolio/${project.slug}`,
+        lastmod: project.updatedAt || dateFallback,
+      })),
     ]
 
     const sitemap = results.docs

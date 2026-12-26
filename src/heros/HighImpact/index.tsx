@@ -1,63 +1,79 @@
-'use client'
-
-import { useHeaderTheme } from '@/providers/HeaderTheme'
-import React, { useEffect } from 'react'
+import Image from 'next/image'
+import React from 'react'
 
 import type { Page } from '@/payload-types'
 
 import { CMSLink } from '@/components/Link'
-import { Media } from '@/components/Media'
 import RichText from '@/components/RichText'
 
-export const HighImpactHero: React.FC<Page['hero']> = ({ links, media, richText }) => {
-  const { setHeaderTheme } = useHeaderTheme()
+// Photos from the agency's Instagram, stored in public/hero
+const columns = [
+  { photos: [1, 2, 3], reverse: false },
+  { photos: [4, 5, 6], reverse: true },
+]
 
-  useEffect(() => {
-    setHeaderTheme('light')
-  }, [setHeaderTheme])
+export const HighImpactHero: React.FC<Page['hero']> = ({ links, richText }) => (
+  <section className="px-3 pt-3">
+    <div className="mx-auto grid max-w-7xl overflow-hidden rounded-[2.5rem] bg-wine-dark text-paper lg:grid-cols-[1.1fr_0.9fr]">
+      <div className="flex flex-col justify-center p-7 py-14 md:p-14">
+        <p className="mb-8 inline-flex items-center gap-2 self-start rounded-full border border-white/20 px-4 py-2 text-xs uppercase tracking-[0.2em]">
+          <span aria-hidden className="size-2 rounded-full bg-blush" />
+          smm &amp; content agency
+        </p>
 
-  return (
-    <section className="relative bg-[#F8F6F3] text-[#1E1E1E]">
-      <div className="container grid min-h-[90vh] grid-cols-1 items-center gap-12 py-28 md:grid-cols-2">
-        <div className="max-w-[42rem]">
-          <p className="mb-6 text-xs font-medium uppercase tracking-[0.28em] text-[#6F1D2B]">
-            SMM & Content Creation
-          </p>
+        {richText && (
+          <RichText
+            className="mx-0 [&_br]:hidden [&_h1:empty]:hidden [&_h1]:mb-0 [&_h1]:text-[clamp(2.1rem,6.2vw,5rem)] [&_h1]:font-bold [&_h1]:uppercase [&_h1]:leading-[0.98] [&_h1]:tracking-tight [&_h1]:text-paper [&_h3:empty]:hidden [&_h3]:mt-6 [&_h3]:max-w-md [&_h3]:font-sans [&_h3]:text-lg [&_h3]:font-normal [&_h3]:leading-8 [&_h3]:text-paper/75 md:[&_h3]:text-xl"
+            data={richText}
+            enableGutter={false}
+          />
+        )}
 
-          {richText && (
-            <RichText
-              className="mb-8 text-[#1E1E1E] [&_*]:text-[#1E1E1E] [&_h1]:text-6xl [&_h1]:font-normal [&_h1]:leading-[0.95] [&_p]:mt-6 [&_p]:max-w-md [&_p]:text-lg [&_p]:leading-8"
-              data={richText}
-              enableGutter={false}
-            />
-          )}
+        {Array.isArray(links) && links.length > 0 && (
+          <ul className="mt-10 flex flex-col gap-3 sm:flex-row">
+            {links.map(({ link }, i) => (
+              <li key={i}>
+                <CMSLink
+                  {...link}
+                  appearance="inline"
+                  // Buttons still pointing at the home page lead to the contact form
+                  url={link.url === '/' ? '/#contact' : link.url}
+                  className={`btn w-full ${i === 0 ? 'btn-light' : 'border border-white/30 text-white hover:bg-white/10'}`}
+                />
+              </li>
+            ))}
+          </ul>
+        )}
 
-          {Array.isArray(links) && links.length > 0 && (
-            <ul className="flex flex-wrap gap-4">
-              {links.map(({ link }, i) => {
-                return (
-                  <li key={i}>
-                    <CMSLink
-                      {...link}
-                      className={
-                        i === 0
-                          ? 'inline-flex rounded-none bg-[#6F1D2B] px-7 py-4 text-sm font-medium text-white transition hover:bg-[#521520]'
-                          : 'inline-flex rounded-none border border-[#6F1D2B] px-7 py-4 text-sm font-medium text-[#6F1D2B] transition hover:bg-[#6F1D2B] hover:text-white'
-                      }
-                    />
-                  </li>
-                )
-              })}
-            </ul>
-          )}
-        </div>
-
-        <div className="relative min-h-[520px] overflow-hidden bg-white">
-          {media && typeof media === 'object' && (
-            <Media fill imgClassName="object-cover" priority resource={media} rounded-md />
-          )}
-        </div>
+        <p className="mt-12 text-sm text-paper/60">Фото та відео · Ужгород · Україна та Європа</p>
       </div>
-    </section>
-  )
-}
+
+      <div
+        aria-hidden
+        className="grid h-[24rem] grid-cols-2 gap-3 overflow-hidden px-3 lg:h-[40rem]"
+      >
+        {columns.map(({ photos, reverse }) => (
+          <div key={photos[0]} className="min-w-0">
+            <div className="marquee-y" style={{ animationDirection: reverse ? 'reverse' : 'normal' }}>
+              {[...photos, ...photos].map((photo, i) => (
+                <div key={i} className="pb-3">
+                  <div className="relative aspect-[4/5] overflow-hidden rounded-3xl">
+                    <Image
+                      src={`/hero/${photo}.jpg`}
+                      alt=""
+                      fill
+                      priority={i === 0}
+                      quality={100}
+                      sizes="(max-width: 1024px) 50vw, 280px"
+                      className="object-cover"
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+)

@@ -1,9 +1,14 @@
+import { revalidateSite, revalidateSiteAfterDelete } from '../hooks/revalidateSite'
 import type { CollectionConfig } from 'payload'
 
 export const Services: CollectionConfig = {
   slug: 'services',
   admin: {
     useAsTitle: 'title',
+  },
+  hooks: {
+    afterChange: [revalidateSite],
+    afterDelete: [revalidateSiteAfterDelete],
   },
   fields: [
     {

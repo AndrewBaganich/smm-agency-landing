@@ -1,9 +1,14 @@
+import { revalidateSite, revalidateSiteAfterDelete } from '../hooks/revalidateSite'
 import type { CollectionConfig } from 'payload'
 
 export const Team: CollectionConfig = {
   slug: 'team',
   admin: {
     useAsTitle: 'name',
+  },
+  hooks: {
+    afterChange: [revalidateSite],
+    afterDelete: [revalidateSiteAfterDelete],
   },
   fields: [
     {
@@ -15,6 +20,30 @@ export const Team: CollectionConfig = {
       name: 'position',
       type: 'text',
       required: true,
+    },
+    {
+      name: 'specialty',
+      label: 'Напрям',
+      type: 'select',
+      options: [
+        { label: 'Фотограф', value: 'photographer' },
+        { label: 'Графічний дизайнер', value: 'designer' },
+        { label: 'SMM-менеджер', value: 'smm' },
+        { label: 'Відеограф', value: 'videographer' },
+        { label: 'Таргетолог', value: 'targeting' },
+      ],
+    },
+    {
+      name: 'bio',
+      label: 'Про себе',
+      type: 'textarea',
+    },
+    {
+      name: 'works',
+      label: 'Портфоліо (роботи)',
+      type: 'upload',
+      relationTo: 'media',
+      hasMany: true,
     },
     {
       name: 'photo',
