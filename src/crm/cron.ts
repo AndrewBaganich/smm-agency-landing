@@ -1,7 +1,7 @@
 import type { Endpoint } from 'payload'
 
 import { addContentPlanTasks } from '../tasks/contentPlans'
-import { remindMembers } from '../team/reminders'
+import { remindMembers } from '../specialists/reminders'
 import { sendToTeam, telegramReady } from '../telegram/team'
 import { isCronRequest } from '../utilities/cron'
 import { todaySummary } from './today'

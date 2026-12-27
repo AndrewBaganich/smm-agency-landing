@@ -6,7 +6,7 @@ import { summaryCron } from '../crm/cron'
 import { dayToISO, kyivDay } from '../payments/dates'
 import { toOptions } from '../payments/statuses'
 import { askApproval } from '../tasks/approval'
-import { announceTask } from '../team/reminders'
+import { announceTask } from '../specialists/reminders'
 import { afterResponse } from '../utilities/afterResponse'
 import { TASK_STATUSES } from '../tasks/statuses'
 

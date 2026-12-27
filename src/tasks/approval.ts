@@ -2,7 +2,9 @@ import type { Endpoint, Payload } from 'payload'
 
 import type { Client, Task } from '@/payload-types'
 
+import { isStaff } from '../access/authenticated'
 import { sendToClient } from '../clients/groups'
+import { notifyMember } from '../push/send'
 import { callTelegram } from '../telegram/api'
 import { type SentMessage, sendToTeam } from '../telegram/team'
 
@@ -11,48 +13,51 @@ const error = (message: string, status: number) => Response.json({ error: messag
 const approvalText = ({ title, clientText, link }: Task) =>
   [`На погодження: ${title}`, clientText, link].filter(Boolean).join('\n\n')
 
-/** POST /api/tasks/:id/approval: asks the client's group to approve the work. */
+/** Sends the work to the client's group with "Approved" and "Needs changes" buttons. */
+export const requestApproval = async (payload: Payload, task: Task) => {
+  const client = task.client as Client | null
+  if (!client?.telegramChatId) return error('У клієнта немає підключеної групи Telegram', 400)
+  if (!task.clientText && !task.link) return error('Додайте текст або посилання для клієнта', 400)
+
+  try {
+    const sent = await sendToClient(payload, client, {
+      text: approvalText(task),
+      reply_markup: {
+        inline_keyboard: [
+          [
+            { text: 'Погоджено', callback_data: `task:approve:${task.id}` },
+            { text: 'Потрібні правки', callback_data: `task:changes:${task.id}` },
+          ],
+        ],
+      },
+    })
+    await payload.update({
+      collection: 'tasks',
+      id: task.id,
+      data: {
+        status: 'review',
+        approvalChatId: String(sent.chat.id),
+        approvalMessageId: String(sent.message_id),
+      },
+    })
+  } catch (err) {
+    return error((err as Error).message, 502)
+  }
+  return Response.json({ ok: true })
+}
+
+/** POST /api/tasks/:id/approval: the same from the admin, for any task. */
 export const askApproval: Endpoint = {
   path: '/:id/approval',
   method: 'post',
   handler: async ({ payload, routeParams, user }) => {
-    if (!user) return error('Увійдіть в адмінку', 401)
+    if (!isStaff(user)) return error('Увійдіть в адмінку', 401)
 
     const id = Number(routeParams?.id)
     const task = Number.isInteger(id)
       ? await payload.findByID({ collection: 'tasks', id, depth: 1, disableErrors: true })
       : null
-    if (!task) return error('Задачу не знайдено', 404)
-
-    const client = task.client as Client | null
-    if (!client?.telegramChatId) return error('У клієнта немає підключеної групи Telegram', 400)
-    if (!task.clientText && !task.link) return error('Додайте текст або посилання для клієнта', 400)
-
-    try {
-      const sent = await sendToClient(payload, client, {
-        text: approvalText(task),
-        reply_markup: {
-          inline_keyboard: [
-            [
-              { text: 'Погоджено', callback_data: `task:approve:${id}` },
-              { text: 'Потрібні правки', callback_data: `task:changes:${id}` },
-            ],
-          ],
-        },
-      })
-      await payload.update({
-        collection: 'tasks',
-        id,
-        data: {
-          status: 'review',
-          approvalChatId: String(sent.chat.id),
-          approvalMessageId: String(sent.message_id),
-        },
-      })
-    } catch (err) {
-      return error((err as Error).message, 502)
-    }
-    return Response.json({ ok: true })
+    return task ? requestApproval(payload, task) : error('Задачу не знайдено', 404)
   },
 }
 
@@ -88,7 +93,14 @@ export const pressApprovalButton = async (
 
   const result = approved ? `Погоджено: ${person}` : `Потрібні правки: ${person}`
   const client = task.client as Client | null
+  const assignee = typeof task.assignee === 'object' ? task.assignee?.id : task.assignee
   const outcomes = await Promise.allSettled([
+    assignee &&
+      notifyMember(payload, assignee, {
+        title: `${approved ? 'Погоджено' : 'Потрібні правки'}: ${task.title}`,
+        body: client?.name,
+        url: `/app/tasks/${id}`,
+      }),
     callTelegram('editMessageText', {
       chat_id: message.chat.id,
       message_id: message.message_id,

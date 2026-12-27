@@ -19,14 +19,12 @@ export const Clients: CollectionConfig = {
   hooks: {
     beforeDelete: [
       async ({ id, req }) => {
-        const { totalDocs } = await req.payload.count({
-          collection: 'payments',
-          where: { client: { equals: id } },
-          req,
-        })
-        if (totalDocs > 0) {
+        const where = { client: { equals: id } }
+        const payments = await req.payload.count({ collection: 'payments', where, req })
+        const shoots = await req.payload.count({ collection: 'shoots', where, req })
+        if (payments.totalDocs + shoots.totalDocs > 0) {
           throw new APIError(
-            'У клієнта є платежі. Змініть статус на «Завершено» замість видалення.',
+            'У клієнта є платежі або зйомки. Змініть статус на «Завершено» замість видалення.',
             400,
             null,
             true,
@@ -57,6 +55,14 @@ export const Clients: CollectionConfig = {
       collection: 'tasks',
       on: 'client',
       admin: { defaultColumns: ['title', 'assignee', 'dueDate', 'status'] },
+    },
+    {
+      name: 'shoots',
+      label: 'Зйомки',
+      type: 'join',
+      collection: 'shoots',
+      on: 'client',
+      admin: { defaultColumns: ['title', 'startsAt', 'people', 'status'] },
     },
     {
       name: 'payments',

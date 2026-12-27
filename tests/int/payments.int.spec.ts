@@ -112,6 +112,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('Payments', () => {
     const where = { id: { exists: true } }
     await payload.delete({ collection: 'reminders', where })
     await payload.delete({ collection: 'payments', where })
+    await payload.delete({ collection: 'shoots', where })
     await payload.delete({ collection: 'clients', where })
     calls = []
     reply = ok

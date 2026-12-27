@@ -1,7 +1,10 @@
-import type { CollectionConfig } from 'payload'
+import type { Access, CollectionConfig } from 'payload'
 
 import { admin, adminField, adminOrSelf } from '../../access/admin'
-import { authenticated } from '../../access/authenticated'
+import { authenticated, isStaff } from '../../access/authenticated'
+
+const staffOrSelf: Access = ({ req: { user } }) =>
+  isStaff(user) || (user ? { id: { equals: user.id } } : false)
 
 export const Users: CollectionConfig = {
   slug: 'users',
@@ -9,15 +12,25 @@ export const Users: CollectionConfig = {
     admin: authenticated,
     create: admin,
     delete: admin,
-    read: authenticated,
+    read: staffOrSelf,
     update: adminOrSelf,
   },
   admin: {
     defaultColumns: ['name', 'email', 'role'],
     useAsTitle: 'name',
   },
-  auth: true,
+  // Long enough that specialists don't have to log in to the app every day
+  auth: { tokenExpiration: 7 * 24 * 60 * 60 },
   hooks: {
+    beforeDelete: [
+      async ({ id, req }) => {
+        await req.payload.delete({
+          collection: 'push-subscriptions',
+          where: { user: { equals: id } },
+          req,
+        })
+      },
+    ],
     beforeChange: [
       // Someone has to be able to manage the others, so the first user is always an admin
       async ({ data, operation, req }) => {
@@ -48,7 +61,19 @@ export const Users: CollectionConfig = {
       options: [
         { label: 'Адміністратор', value: 'admin' },
         { label: 'Редактор', value: 'editor' },
+        { label: 'Спеціаліст (лише застосунок)', value: 'specialist' },
       ],
+    },
+    {
+      name: 'member',
+      label: 'Хто це в команді',
+      type: 'relationship',
+      relationTo: 'team',
+      access: { create: adminField, update: adminField },
+      admin: {
+        description:
+          'У застосунку людина побачить задачі, зйомки та клієнтів, закріплені за цим працівником.',
+      },
     },
   ],
   timestamps: true,

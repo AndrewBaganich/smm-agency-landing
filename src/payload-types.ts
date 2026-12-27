@@ -70,10 +70,12 @@ export interface Config {
     inquiries: Inquiry;
     clients: Client;
     tasks: Task;
+    shoots: Shoot;
     messages: Message;
     payments: Payment;
     expenses: Expense;
     reminders: Reminder;
+    'push-subscriptions': PushSubscription;
     pages: Page;
     posts: Post;
     media: Media;
@@ -96,6 +98,7 @@ export interface Config {
   collectionsJoins: {
     clients: {
       tasks: 'tasks';
+      shoots: 'shoots';
       payments: 'payments';
     };
     'payload-folders': {
@@ -106,10 +109,12 @@ export interface Config {
     inquiries: InquiriesSelect<false> | InquiriesSelect<true>;
     clients: ClientsSelect<false> | ClientsSelect<true>;
     tasks: TasksSelect<false> | TasksSelect<true>;
+    shoots: ShootsSelect<false> | ShootsSelect<true>;
     messages: MessagesSelect<false> | MessagesSelect<true>;
     payments: PaymentsSelect<false> | PaymentsSelect<true>;
     expenses: ExpensesSelect<false> | ExpensesSelect<true>;
     reminders: RemindersSelect<false> | RemindersSelect<true>;
+    'push-subscriptions': PushSubscriptionsSelect<false> | PushSubscriptionsSelect<true>;
     pages: PagesSelect<false> | PagesSelect<true>;
     posts: PostsSelect<false> | PostsSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
@@ -197,6 +202,7 @@ export interface Inquiry {
   channel: 'site' | 'instagram' | 'telegram' | 'phone' | 'referral' | 'other';
   source?: string | null;
   alertError?: string | null;
+  takenBy?: (number | null) | User;
   telegramMessageId?: string | null;
   telegramChatId?: string | null;
   alertClaimedAt?: string | null;
@@ -207,46 +213,34 @@ export interface Inquiry {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "clients".
+ * via the `definition` "users".
  */
-export interface Client {
+export interface User {
   id: number;
-  name: string;
-  contact?: string | null;
-  phone?: string | null;
-  links?: string | null;
-  manager?: (number | null) | Team;
-  inquiry?: (number | null) | Inquiry;
-  services?: string | null;
-  notes?: string | null;
-  tasks?: {
-    docs?: (number | Task)[];
-    hasNextPage?: boolean;
-    totalDocs?: number;
-  };
-  payments?: {
-    docs?: (number | Payment)[];
-    hasNextPage?: boolean;
-    totalDocs?: number;
-  };
+  name?: string | null;
+  role: 'admin' | 'editor' | 'specialist';
   /**
-   * Нагадування надходять лише активним клієнтам.
+   * У застосунку людина побачить задачі, зйомки та клієнтів, закріплені за цим працівником.
    */
-  status: 'active' | 'paused' | 'finished';
-  /**
-   * Цього дня SMM-спеціаліст отримає задачу скласти план на наступний тиждень, і бот нагадає в групі команди.
-   */
-  planDay?: ('1' | '2' | '3' | '4' | '5') | null;
-  /**
-   * Суму побачать усі учасники групи клієнта та групи команди.
-   */
-  showAmount?: boolean | null;
-  telegramChatTitle?: string | null;
-  telegramChatId?: string | null;
-  linkCode?: string | null;
-  linkExpiresAt?: string | null;
+  member?: (number | null) | Team;
   updatedAt: string;
   createdAt: string;
+  email: string;
+  resetPasswordToken?: string | null;
+  resetPasswordExpiration?: string | null;
+  salt?: string | null;
+  hash?: string | null;
+  loginAttempts?: number | null;
+  lockUntil?: string | null;
+  sessions?:
+    | {
+        id: string;
+        createdAt?: string | null;
+        expiresAt: string;
+      }[]
+    | null;
+  password?: string | null;
+  collection: 'users';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -262,10 +256,6 @@ export interface Team {
   photo: number | Media;
   instagramUrl?: string | null;
   featured?: boolean | null;
-  telegramLinked?: boolean | null;
-  telegramChatId?: string | null;
-  linkCode?: string | null;
-  linkExpiresAt?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -390,6 +380,54 @@ export interface FolderInterface {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "clients".
+ */
+export interface Client {
+  id: number;
+  name: string;
+  contact?: string | null;
+  phone?: string | null;
+  links?: string | null;
+  manager?: (number | null) | Team;
+  inquiry?: (number | null) | Inquiry;
+  services?: string | null;
+  notes?: string | null;
+  tasks?: {
+    docs?: (number | Task)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  shoots?: {
+    docs?: (number | Shoot)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  payments?: {
+    docs?: (number | Payment)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  /**
+   * Нагадування надходять лише активним клієнтам.
+   */
+  status: 'active' | 'paused' | 'finished';
+  /**
+   * Цього дня SMM-спеціаліст отримає задачу скласти план на наступний тиждень, і бот нагадає в групі команди.
+   */
+  planDay?: ('1' | '2' | '3' | '4' | '5') | null;
+  /**
+   * Суму побачать усі учасники групи клієнта та групи команди.
+   */
+  showAmount?: boolean | null;
+  telegramChatTitle?: string | null;
+  telegramChatId?: string | null;
+  linkCode?: string | null;
+  linkExpiresAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "tasks".
  */
 export interface Task {
@@ -411,6 +449,30 @@ export interface Task {
   autoKey?: string | null;
   approvalChatId?: string | null;
   approvalMessageId?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "shoots".
+ */
+export interface Shoot {
+  id: number;
+  title: string;
+  client: number | Client;
+  startsAt: string;
+  place?: string | null;
+  people?: (number | Team)[] | null;
+  /**
+   * Лише для команди.
+   */
+  notes?: string | null;
+  status: 'planned' | 'done' | 'cancelled';
+  /**
+   * Бот напише в групу клієнта напередодні, близько 15–16 години.
+   */
+  remindClient?: boolean | null;
+  remindedFor?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -496,6 +558,19 @@ export interface Reminder {
   previewMessageId?: string | null;
   previewChatId?: string | null;
   previewClaimedAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "push-subscriptions".
+ */
+export interface PushSubscription {
+  id: number;
+  user: number | User;
+  endpoint: string;
+  p256dh: string;
+  auth: string;
   updatedAt: string;
   createdAt: string;
 }
@@ -651,33 +726,6 @@ export interface Category {
     | null;
   updatedAt: string;
   createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "users".
- */
-export interface User {
-  id: number;
-  name?: string | null;
-  role: 'admin' | 'editor';
-  updatedAt: string;
-  createdAt: string;
-  email: string;
-  resetPasswordToken?: string | null;
-  resetPasswordExpiration?: string | null;
-  salt?: string | null;
-  hash?: string | null;
-  loginAttempts?: number | null;
-  lockUntil?: string | null;
-  sessions?:
-    | {
-        id: string;
-        createdAt?: string | null;
-        expiresAt: string;
-      }[]
-    | null;
-  password?: string | null;
-  collection: 'users';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1326,6 +1374,10 @@ export interface PayloadLockedDocument {
         value: number | Task;
       } | null)
     | ({
+        relationTo: 'shoots';
+        value: number | Shoot;
+      } | null)
+    | ({
         relationTo: 'messages';
         value: number | Message;
       } | null)
@@ -1340,6 +1392,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'reminders';
         value: number | Reminder;
+      } | null)
+    | ({
+        relationTo: 'push-subscriptions';
+        value: number | PushSubscription;
       } | null)
     | ({
         relationTo: 'pages';
@@ -1453,6 +1509,7 @@ export interface InquiriesSelect<T extends boolean = true> {
   channel?: T;
   source?: T;
   alertError?: T;
+  takenBy?: T;
   telegramMessageId?: T;
   telegramChatId?: T;
   alertClaimedAt?: T;
@@ -1475,6 +1532,7 @@ export interface ClientsSelect<T extends boolean = true> {
   services?: T;
   notes?: T;
   tasks?: T;
+  shoots?: T;
   payments?: T;
   status?: T;
   planDay?: T;
@@ -1502,6 +1560,23 @@ export interface TasksSelect<T extends boolean = true> {
   autoKey?: T;
   approvalChatId?: T;
   approvalMessageId?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "shoots_select".
+ */
+export interface ShootsSelect<T extends boolean = true> {
+  title?: T;
+  client?: T;
+  startsAt?: T;
+  place?: T;
+  people?: T;
+  notes?: T;
+  status?: T;
+  remindClient?: T;
+  remindedFor?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -1571,6 +1646,18 @@ export interface RemindersSelect<T extends boolean = true> {
   previewMessageId?: T;
   previewChatId?: T;
   previewClaimedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "push-subscriptions_select".
+ */
+export interface PushSubscriptionsSelect<T extends boolean = true> {
+  user?: T;
+  endpoint?: T;
+  p256dh?: T;
+  auth?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -1914,6 +2001,7 @@ export interface CategoriesSelect<T extends boolean = true> {
 export interface UsersSelect<T extends boolean = true> {
   name?: T;
   role?: T;
+  member?: T;
   updatedAt?: T;
   createdAt?: T;
   email?: T;
@@ -1974,10 +2062,6 @@ export interface TeamSelect<T extends boolean = true> {
   photo?: T;
   instagramUrl?: T;
   featured?: T;
-  telegramLinked?: T;
-  telegramChatId?: T;
-  linkCode?: T;
-  linkExpiresAt?: T;
   updatedAt?: T;
   createdAt?: T;
 }

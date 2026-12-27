@@ -9,10 +9,11 @@ import { Media } from './collections/Media'
 import { Pages } from './collections/Pages'
 import { Posts } from './collections/Posts'
 import { Users } from './collections/Users'
+import { isStaff } from './access/authenticated'
 import { Footer } from './Footer/config'
 import { Header } from './Header/config'
 import { plugins } from './plugins'
-import { groupSiteContent } from './crm/groupSiteContent'
+import { adminDefaults } from './crm/adminDefaults'
 import { defaultLexical } from '@/fields/defaultLexical'
 import { getServerSideURL } from './utilities/getURL'
 import { Services } from './collections/Services'
@@ -22,9 +23,12 @@ import { Inquiries } from './collections/Inquiries'
 import { Clients } from './collections/Clients'
 import { Payments } from './collections/Payments'
 import { Messages } from './collections/Messages'
+import { PushSubscriptions } from './collections/PushSubscriptions'
+import { Shoots } from './collections/Shoots'
 import { Tasks } from './collections/Tasks'
 import { Expenses } from './collections/Expenses'
 import { Reminders } from './collections/Reminders'
+import { appEndpoints } from './specialists/endpoints'
 import { telegramEndpoints } from './telegram/endpoints'
 
 const filename = fileURLToPath(import.meta.url)
@@ -73,10 +77,12 @@ export default buildConfig({
     Inquiries,
     Clients,
     Tasks,
+    Shoots,
     Messages,
     Payments,
     Expenses,
     Reminders,
+    PushSubscriptions,
     Pages,
     Posts,
     Media,
@@ -86,10 +92,10 @@ export default buildConfig({
     Projects,
     Team,
   ],
-  endpoints: telegramEndpoints,
+  endpoints: [...telegramEndpoints, ...appEndpoints],
   cors: [getServerSideURL()].filter(Boolean),
   globals: [Header, Footer],
-  plugins: [...plugins, groupSiteContent],
+  plugins: [...plugins, adminDefaults],
   secret: process.env.PAYLOAD_SECRET,
   sharp,
   typescript: {
@@ -99,7 +105,7 @@ export default buildConfig({
     access: {
       run: ({ req }: { req: PayloadRequest }): boolean => {
         // Allow logged in users to execute this endpoint (default)
-        if (req.user) return true
+        if (isStaff(req.user)) return true
 
         const secret = process.env.CRON_SECRET
         if (!secret) return false

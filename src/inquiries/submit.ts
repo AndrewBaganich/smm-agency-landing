@@ -2,6 +2,7 @@ import type { Endpoint } from 'payload'
 
 import { createHmac } from 'crypto'
 
+import { notifyEveryone } from '@/push/send'
 import { afterResponse } from '@/utilities/afterResponse'
 import { sendPendingAlerts } from './telegram'
 
@@ -69,7 +70,12 @@ export const submitInquiry: Endpoint = {
       },
     })
 
-    if (!isSpam) afterResponse(payload, () => sendPendingAlerts(payload))
+    if (!isSpam) {
+      afterResponse(payload, () => sendPendingAlerts(payload))
+      afterResponse(payload, () =>
+        notifyEveryone(payload, { title: 'Нова заявка з сайту', body: name, url: '/app/requests' }),
+      )
+    }
 
     return Response.json({ ok: true })
   },

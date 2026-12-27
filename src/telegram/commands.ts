@@ -13,9 +13,6 @@ const DAYS_AHEAD = 14
 /** Shown in Telegram's command menu of the clients' groups. */
 export const GROUP_COMMANDS = [{ command: 'task', description: 'Записати задачу для команди' }]
 
-/** Shown in a colleague's private chat with the bot. */
-export const PRIVATE_COMMANDS = [{ command: 'my', description: 'Мої задачі' }]
-
 /** Shown in the team group. */
 export const TEAM_COMMANDS = [
   { command: 'today', description: 'Що зробити сьогодні' },

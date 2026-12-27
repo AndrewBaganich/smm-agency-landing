@@ -113,6 +113,8 @@ export const Inquiries: CollectionConfig = {
         condition: (data) => Boolean(data?.alertError),
       },
     },
+    // The login that took the request in the app
+    { name: 'takenBy', type: 'relationship', relationTo: 'users', admin: { hidden: true } },
     { name: 'telegramMessageId', type: 'text', admin: { hidden: true } },
     { name: 'telegramChatId', type: 'text', admin: { hidden: true } },
     { name: 'alertClaimedAt', type: 'date', admin: { hidden: true } },

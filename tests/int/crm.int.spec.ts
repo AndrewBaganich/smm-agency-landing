@@ -13,7 +13,6 @@ import { sendPendingAlerts } from '@/inquiries/telegram'
 import { sendMessage } from '@/messages/send'
 import { repeatMonthly } from '@/payments/monthly'
 import { kyivDay } from '@/payments/dates'
-import { createTeamLink } from '@/team/link'
 import { askApproval } from '@/tasks/approval'
 import { webhookSecret } from '@/telegram/api'
 import { telegramEndpoints } from '@/telegram/endpoints'
@@ -86,15 +85,6 @@ const addMember = async (name: string) => {
   return Number(rows[0].id)
 }
 
-const link = async (id: number, chat: number) => {
-  const { url } = await (await createTeamLink.handler(as('admin', id))).json()
-  await write(COLLEAGUE, {
-    text: `/start ${url.split('start=')[1]}`,
-    chat: { id: chat, type: 'private' },
-  })
-  return url.split('start=')[1] as string
-}
-
 describe.skipIf(!process.env.TEST_DATABASE_URL)('CRM', () => {
   beforeAll(async () => {
     vi.stubEnv('TELEGRAM_BOT_TOKEN', 'token')
@@ -123,6 +113,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('CRM', () => {
       'reminders',
       'payments',
       'tasks',
+      'shoots',
       'messages',
       'clients',
       'inquiries',
@@ -270,62 +261,6 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('CRM', () => {
     const { text } = sentTo(TEAM).at(-1)!.body
     expect(text).toContain('Зняти відео · Кав’ярня · прострочено')
     expect(text).not.toMatch(/Потім|Зроблено/)
-  })
-
-  it('sends each colleague only their own tasks', async () => {
-    const olena = await addMember('Олена')
-    const petro = await addMember('Петро')
-    const code = await link(olena, 501)
-    await link(petro, 502)
-    await write(CUSTOMER, { text: `/start ${code}`, chat: { id: 503, type: 'private' } })
-    expect(sentTo(503).at(-1)?.body.text).toContain('вже не діє')
-
-    calls = []
-    const dueDate = new Date().toISOString()
-    const add = (title: string, data: object) =>
-      payload.create({ collection: 'tasks', data: { title, status: 'todo', dueDate, ...data } })
-    const mine = await add('Сторіс', { assignee: olena })
-    await add('Нічия', {})
-    await vi.waitFor(() => expect(sentTo(501)).toHaveLength(1))
-    expect(sentTo(501)[0].body.text).toContain('Нова задача для вас')
-
-    calls = []
-    expect((await runMorning()).reminded).toBe(1)
-    expect(sentTo(501)[0].body.text).toContain('Сторіс')
-    expect(sentTo(501)[0].body.text).not.toContain('Нічия')
-    expect(sentTo(502)).toHaveLength(0)
-
-    const press = (chat: number) =>
-      update({
-        callback_query: {
-          id: 'q',
-          data: `task:done:${mine.id}`,
-          from: COLLEAGUE,
-          message: { message_id: 1, chat: { id: chat } },
-        },
-      })
-    const status = async () => (await payload.findByID({ collection: 'tasks', id: mine.id })).status
-    await press(502)
-    await press(503)
-    expect(await status()).toBe('todo')
-    await press(501)
-    expect(await status()).toBe('done')
-  })
-
-  it('never shows a colleague’s chat or link code', async () => {
-    const id = await addMember('Олена')
-    await link(id, 501)
-    const editor = { id: 1, role: 'admin', collection: 'users' } as never
-    const seen = await payload.findByID({
-      collection: 'team',
-      id,
-      user: editor,
-      overrideAccess: false,
-    })
-    expect(seen.telegramLinked).toBe(true)
-    expect(JSON.stringify(seen)).not.toContain('501')
-    expect(JSON.stringify(await payload.findByID({ collection: 'team', id }))).not.toContain('501')
-    expect((await createTeamLink.handler(as('editor', id))).status).toBe(401)
   })
 
   it('adds a weekly content plan task once, on the chosen day', async () => {

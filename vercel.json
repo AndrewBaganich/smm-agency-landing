@@ -5,6 +5,7 @@
     { "path": "/api/inquiries/cron", "schedule": "0 7 * * *" },
     { "path": "/api/tasks/summary", "schedule": "0 7 * * *" },
     { "path": "/api/payments/send", "schedule": "0 7 * * *" },
+    { "path": "/api/shoots/remind", "schedule": "0 13 * * *" },
     { "path": "/api/payments/preview", "schedule": "0 13 * * *" }
   ]
 }
