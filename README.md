@@ -347,3 +347,10 @@ You can also deploy your app manually, check out the [deployment documentation](
 ## Questions
 
 If you have any issues or questions, reach out to us on [Discord](https://discord.com/invite/payload) or start a [GitHub discussion](https://github.com/payloadcms/payload/discussions).
+
+### Tests
+
+Both suites need an empty, migrated Postgres database in `TEST_DATABASE_URL`, because they delete records. Never point it at the site's own database.
+
+- `npm run test:int` checks the CRM's rules with a simulated Telegram.
+- `npm run test:e2e` opens the running site at `localhost:3000` in a browser and goes through the app and the admin as each role. The site has to use the same test database.
