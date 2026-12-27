@@ -31,6 +31,7 @@ export const seedCrm = async () => {
   for (const collection of collections) {
     await payload.delete({ collection, where: { id: { exists: true } }, context })
   }
+  await payload.delete({ collection: 'team', where: { name: { contains: 'Е2Е' } }, context })
 
   /** Team members need a photo, so they are added past the upload. */
   const addMember = async (name: string) => {

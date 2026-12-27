@@ -1,12 +1,13 @@
-import type { Endpoint, PayloadRequest, Where } from 'payload'
+import type { Endpoint, Payload, PayloadRequest, Where } from 'payload'
 
 import { sql } from '@payloadcms/db-postgres'
 import { generatePayloadCookie } from 'payload/shared'
 
 import type { User } from '@/payload-types'
 
-import { isOffice } from '../access/authenticated'
+import { canOpenAdmin, isOffice } from '../access/authenticated'
 import { MIN_PASSWORD_LENGTH } from '../collections/Users'
+import { dayToISO, kyivTime } from '../payments/dates'
 import { requestApproval } from '../tasks/approval'
 import { ownOnly, ownShoots } from './scope'
 
@@ -101,6 +102,76 @@ const changePassword = appEndpoint('/password', async (req, user, body) => {
 
   // Payload logs out the other devices, and `req` keeps this one logged in
   await payload.update({ collection: 'users', id: user.id, data: { password }, req })
+  return Response.json({ ok: true })
+})
+
+/** The same, only for people who plan the work. */
+const planningEndpoint: typeof appEndpoint = (path, run) =>
+  appEndpoint(path, async (req, user, body) =>
+    canOpenAdmin(user) ? run(req, user, body) : error('Немає доступу', 403),
+  )
+
+const exists = async (payload: Payload, collection: 'clients' | 'team', ids: number[]) => {
+  const { totalDocs } = await payload.count({ collection, where: { id: { in: ids } } })
+  return totalDocs === ids.length
+}
+
+/** POST /api/app/tasks: adds a task for a colleague. */
+const addTask = planningEndpoint('/tasks', async ({ payload }, _, body) => {
+  const [title, day] = [text(body.title, 200), text(body.dueDate, 10)]
+  const [assignee, client] = [Number(body.assignee) || 0, Number(body.client) || null]
+  if (!title) return error('Напишіть, що зробити', 400)
+  if (!(await exists(payload, 'team', [assignee]))) return error('Виберіть відповідального', 400)
+  if (client && !(await exists(payload, 'clients', [client]))) {
+    return error('Цього клієнта вже немає', 400)
+  }
+  if (day && !/^\d{4}-\d\d-\d\d$/.test(day)) return error('Перевірте дату', 400)
+
+  await payload.create({
+    collection: 'tasks',
+    data: {
+      title,
+      assignee,
+      client,
+      status: 'todo',
+      dueDate: day ? dayToISO(day) : undefined,
+      notes: text(body.notes, 3500) || undefined,
+    },
+  })
+  return Response.json({ ok: true })
+})
+
+/** POST /api/app/shoots: adds a shoot. */
+const addShoot = planningEndpoint('/shoots', async ({ payload }, _, body) => {
+  const [title, time] = [text(body.title, 200), text(body.startsAt, 16)]
+  const client = Number(body.client) || 0
+  const chosen = Array.isArray(body.people) ? body.people : []
+  const people = [...new Set(chosen.map((id) => Number(id) || 0))]
+  if (!title) return error('Напишіть, що знімаємо', 400)
+  if (!(await exists(payload, 'clients', [client]))) return error('Виберіть клієнта', 400)
+  if (!time || !/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(time)) return error('Вкажіть дату й час', 400)
+  if (people.length && !(await exists(payload, 'team', people))) {
+    return error('Когось із вибраних людей уже немає в команді', 400)
+  }
+
+  const props = (text(body.props, 3500) || '')
+    .split('\n')
+    .map((name) => name.trim())
+    .filter(Boolean)
+  await payload.create({
+    collection: 'shoots',
+    data: {
+      title,
+      client,
+      people,
+      startsAt: kyivTime(time),
+      place: text(body.place, 300) || undefined,
+      notes: text(body.notes, 3500) || undefined,
+      props: props.map((name) => ({ name })),
+      remindClient: body.remindClient === 'yes',
+      status: 'planned',
+    },
+  })
   return Response.json({ ok: true })
 })
 
@@ -226,6 +297,8 @@ const unsubscribe = appEndpoint('/push/off', async ({ payload }, user, body) => 
 export const appEndpoints = [
   login,
   changePassword,
+  addTask,
+  addShoot,
   updateTask,
   askApproval,
   takeInquiry,

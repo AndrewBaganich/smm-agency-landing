@@ -5,6 +5,8 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import React, { useEffect } from 'react'
 
+import { useSwipe } from './useSwipe'
+
 const TASKS = { href: '/app', label: 'Задачі', Icon: CircleCheckBig }
 const SPECIALIST = [
   { href: '/app/shoots', label: 'Зйомки', Icon: Camera },
@@ -35,9 +37,23 @@ export const Tabs = ({ role }: { role: keyof typeof TABS }) => {
     void fetch('/api/users/refresh-token', { method: 'POST' }).catch(() => null)
   }, [])
 
+  const tabs = TABS[role]
+  const current = tabs.findIndex(({ href }) => isCurrent(href))
+
+  // Only on the sections themselves: pages inside them have a link back
+  const open = tabs.findIndex(({ href }) => href === pathname)
+  useSwipe(pathname, tabs[open - 1]?.href, open < 0 ? undefined : tabs[open + 1]?.href)
+
   return (
     <nav aria-label="Розділи" className="tabs">
-      {TABS[role].map(({ href, label, Icon }) => (
+      {current >= 0 && (
+        <span
+          aria-hidden
+          className="pill"
+          style={{ transform: `translateX(${current * 100}%)`, width: `${100 / tabs.length}%` }}
+        />
+      )}
+      {tabs.map(({ href, label, Icon }) => (
         <Link aria-current={isCurrent(href) ? 'page' : undefined} href={href} key={href}>
           <Icon aria-hidden size={22} />
           {label}

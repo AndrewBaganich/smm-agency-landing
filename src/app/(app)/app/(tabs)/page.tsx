@@ -6,6 +6,7 @@ import { addDays, dayToISO, kyivDay } from '@/payments/dates'
 import { publicPushKey } from '@/push/send'
 import { appSession } from '@/specialists/session'
 import { memberOf, ownOnly } from '@/specialists/scope'
+import { AddLink } from '@/specialists/ui/AddLink'
 import { Empty } from '@/specialists/ui/Empty'
 import { Notifications } from '@/specialists/ui/Notifications'
 import { PageTop } from '@/specialists/ui/PageTop'
@@ -49,6 +50,9 @@ export default async function TasksPage() {
           )}
         </div>
       </section>
+      <AddLink href="/app/tasks/new" user={user}>
+        Додати задачу
+      </AddLink>
       {!memberOf(user) && !isAdmin(user) && (
         <p className="notice">
           Ваш логін ще не пов’язаний із працівником, тому задач тут не видно. Попросіть

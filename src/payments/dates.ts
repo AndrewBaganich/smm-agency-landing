@@ -19,3 +19,11 @@ export const nextMonth = (day: string, dayOfMonth: number) => {
 }
 
 export const formatDay = (day: string) => day.split('-').reverse().join('.')
+
+/** A date and time in Kyiv, such as 2026-12-28T14:30, as the moment it stands for. */
+export const kyivTime = (local: string) => {
+  const asUTC = new Date(`${local}:00.000Z`)
+  const shown = asUTC.toLocaleString('sv-SE', { timeZone: 'Europe/Kyiv' }).replace(' ', 'T')
+  const offset = new Date(`${shown}.000Z`).getTime() - asUTC.getTime()
+  return new Date(asUTC.getTime() - offset).toISOString()
+}

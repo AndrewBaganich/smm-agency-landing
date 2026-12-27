@@ -9,6 +9,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 
 import config from '@/payload.config'
 import { summaryCron } from '@/crm/cron'
+import { kyivTime } from '@/payments/dates'
 import { notifyOffice } from '@/push/send'
 import { remindShoots } from '@/shoots/remind'
 import { appEndpoints } from '@/specialists/endpoints'
@@ -351,6 +352,59 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('app for specialists', () => {
     await expect(
       payload.create({ collection: 'media', data: { alt: 'x' }, file }),
     ).rejects.toThrow()
+  })
+
+  it('lets people who plan the work add tasks and shoots', async () => {
+    const client = await payload.create({
+      collection: 'clients',
+      data: { name: 'Кав’ярня', manager: olena, status: 'active' },
+    })
+    const task = {
+      title: ' Сторіс ',
+      assignee: String(petro),
+      client: String(client.id),
+      dueDate: '2026-12-29',
+    }
+    const shoot = {
+      title: 'Меню',
+      client: String(client.id),
+      startsAt: '2026-07-01T14:30',
+      people: [String(petro)],
+      props: 'Чашки\n\n Скатертина ',
+    }
+    const add = async (path: string, body: object, user: TypedUser | null = managerUser) =>
+      (await call(path, user, undefined, body)).status
+
+    expect([await add('/tasks', task, petroUser), await add('/shoots', shoot, petroUser)]).toEqual([
+      403, 403,
+    ])
+    expect(await add('/tasks', task, null)).toBe(401)
+    expect(await add('/tasks', { ...task, title: ' ' })).toBe(400)
+    expect(await add('/tasks', { ...task, assignee: '' })).toBe(400)
+    expect(await add('/tasks', { ...task, client: '999999' })).toBe(400)
+    expect(await add('/shoots', { ...shoot, client: '' })).toBe(400)
+    expect(await add('/shoots', { ...shoot, startsAt: 'завтра' })).toBe(400)
+    expect(await add('/shoots', { ...shoot, people: ['999999'] })).toBe(400)
+
+    expect([await add('/tasks', task), await add('/shoots', shoot)]).toEqual([200, 200])
+    const [tasks, shoots] = await Promise.all([
+      payload.find({ collection: 'tasks', depth: 0 }),
+      payload.find({ collection: 'shoots', depth: 0 }),
+    ])
+    expect(tasks.docs).toMatchObject([
+      { title: 'Сторіс', assignee: petro, client: client.id, status: 'todo' },
+    ])
+    // 14:30 in Kyiv is 11:30 UTC in summer
+    expect(shoots.docs).toMatchObject([
+      {
+        startsAt: '2026-07-01T11:30:00.000Z',
+        people: [petro],
+        props: [{ name: 'Чашки' }, { name: 'Скатертина' }],
+        remindClient: false,
+      },
+    ])
+    expect(kyivTime('2026-12-28T14:30')).toBe('2026-12-28T12:30:00.000Z')
+    await vi.waitFor(() => expect(sentTo('petro')).toHaveLength(2))
   })
 
   it('shows references and props only to people on the shoot', async () => {

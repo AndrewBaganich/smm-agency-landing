@@ -201,6 +201,85 @@ test.describe('CRM and team app', () => {
     ])
   })
 
+  test('an admin adds a task and a shoot in the app', async ({ browser }) => {
+    const page = await loginAs(browser, 'admin')
+    await page.goto('/app')
+    await page.getByRole('link', { name: 'Додати задачу' }).click()
+    await page.getByLabel('Що зробити').fill('Зібрати ідеї')
+    await page.getByLabel('Відповідальний').selectOption('Ігор Е2Е')
+    await page.getByRole('button', { name: 'Додати задачу' }).click()
+    await expect(page.getByText('Задачу додано')).toBeVisible()
+    await expect(page.getByLabel('Що зробити')).toHaveValue('')
+
+    await page.goto('/app/shoots')
+    await page.getByRole('link', { name: 'Додати зйомку' }).click()
+    await page.getByLabel('Що знімаємо').fill('Весняне меню')
+    await page.getByLabel(/^Клієнт/).selectOption('Кав’ярня')
+    await page.getByLabel('Коли').fill(`${new Date().getFullYear() + 1}-04-01T10:15`)
+    await page.getByLabel('Ігор Е2Е').check()
+    await page.getByLabel(/Реквізит/).fill('Тюльпани')
+    await page.getByRole('button', { name: 'Додати зйомку' }).click()
+    await expect(page.getByText('Зйомку додано')).toBeVisible()
+
+    const photographer = await loginAs(browser, 'photographer')
+    await expect(photographer.getByRole('link', { name: 'Додати задачу' })).toHaveCount(0)
+    await expect(photographer.getByText('Зібрати ідеї')).toBeVisible()
+    await photographer.goto('/app/tasks/new')
+    await expect(photographer).toHaveURL(`${SITE}/app`)
+    await photographer.goto('/app/shoots')
+    await photographer.getByText('Весняне меню').click()
+    await expect(photographer.getByText(/10:15/)).toBeVisible()
+    await expect(photographer.getByLabel('Тюльпани')).toBeVisible()
+  })
+
+  test('a swipe opens the section next to the open one', async ({ browser }) => {
+    const state = await (await loginAs(browser, 'admin')).context().storageState()
+    const phone = await browser.newContext({
+      baseURL: SITE,
+      hasTouch: true,
+      storageState: state,
+      viewport: { width: 390, height: 844 },
+    })
+    const page = await phone.newPage()
+    const touch = await phone.newCDPSession(page)
+    const swipe = async (from: [number, number], to: [number, number]) => {
+      const point = (part: number) => ({
+        x: from[0] + (to[0] - from[0]) * part,
+        y: from[1] + (to[1] - from[1]) * part,
+      })
+      const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', part?: number) =>
+        touch.send('Input.dispatchTouchEvent', {
+          type,
+          touchPoints: part === undefined ? [] : [point(part)],
+        })
+      await send('touchStart', 0)
+      for (const part of [0.1, 0.3, 0.5, 0.8, 1]) await send('touchMove', part)
+      await send('touchEnd')
+    }
+
+    await page.goto('/app')
+    await expect(page.getByRole('heading', { name: 'Мої задачі' })).toBeVisible()
+    await swipe([330, 600], [80, 610])
+    await expect(page).toHaveURL(`${SITE}/app/shoots`)
+    const heading = page.getByRole('heading', { name: 'Мої зйомки' })
+    await expect(heading).toBeVisible()
+    await expect.poll(async () => (await heading.boundingBox())?.x).toBe(16)
+
+    // Scrolling and the iPhone's own swipe from the edge change nothing
+    await swipe([200, 700], [230, 300])
+    await swipe([5, 600], [300, 600])
+    await page.waitForTimeout(500)
+    await expect(page).toHaveURL(`${SITE}/app/shoots`)
+
+    await swipe([80, 600], [330, 600])
+    await expect(page).toHaveURL(`${SITE}/app`)
+    await expect(page.getByRole('heading', { name: 'Мої задачі' })).toBeVisible()
+    // There is nothing before the first section
+    await swipe([80, 600], [330, 600])
+    await page.waitForTimeout(500)
+    await expect(page).toHaveURL(`${SITE}/app`)
+  })
+
   test('people change their own password', async ({ browser }) => {
     const page = await loginAs(browser, 'photographer')
     await page.goto('/app/profile')

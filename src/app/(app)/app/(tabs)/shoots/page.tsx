@@ -3,6 +3,7 @@ import React from 'react'
 
 import { appSession } from '@/specialists/session'
 import { ownOnly } from '@/specialists/scope'
+import { AddLink } from '@/specialists/ui/AddLink'
 import { Empty } from '@/specialists/ui/Empty'
 import { PageTop } from '@/specialists/ui/PageTop'
 import { ShootList } from '@/specialists/ui/ShootList'
@@ -29,6 +30,9 @@ export default async function ShootsPage() {
   return (
     <>
       <PageTop title="Мої зйомки" />
+      <AddLink href="/app/shoots/new" user={user}>
+        Додати зйомку
+      </AddLink>
       {docs.length ? (
         <ShootList shoots={docs} />
       ) : (
