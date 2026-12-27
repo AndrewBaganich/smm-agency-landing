@@ -13,8 +13,8 @@ export async function POST(): Promise<Response> {
   // Authenticate by passing request headers
   const { user } = await payload.auth({ headers: requestHeaders })
 
-  // Seeding replaces the site's content
-  if (!isAdmin(user)) {
+  // Seeding replaces the site's content, so the live site never does it
+  if (!isAdmin(user) || process.env.VERCEL_ENV === 'production') {
     return new Response('Action forbidden.', { status: 403 })
   }
 

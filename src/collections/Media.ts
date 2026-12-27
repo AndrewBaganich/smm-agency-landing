@@ -40,6 +40,8 @@ export const Media: CollectionConfig = {
     },
   ],
   upload: {
+    // No SVG: it can hold scripts
+    mimeTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif'],
     // Upload to the public/media directory in Next.js making them publicly accessible even outside of Payload
     staticDir: path.resolve(dirname, '../../public/media'),
     adminThumbnail: 'thumbnail',

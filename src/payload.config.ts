@@ -15,6 +15,7 @@ import { Header } from './Header/config'
 import { plugins } from './plugins'
 import { adminDefaults } from './crm/adminDefaults'
 import { defaultLexical } from '@/fields/defaultLexical'
+import { isCronRequest } from './utilities/cron'
 import { getServerSideURL } from './utilities/getURL'
 import { Services } from './collections/Services'
 import { Projects } from './collections/Projects'
@@ -107,19 +108,8 @@ export default buildConfig({
   },
   jobs: {
     access: {
-      run: ({ req }: { req: PayloadRequest }): boolean => {
-        // Allow logged in users to execute this endpoint (default)
-        if (isStaff(req.user)) return true
-
-        const secret = process.env.CRON_SECRET
-        if (!secret) return false
-
-        // If there is no logged in user, then check
-        // for the Vercel Cron secret to be present as an
-        // Authorization header:
-        const authHeader = req.headers.get('authorization')
-        return authHeader === `Bearer ${secret}`
-      },
+      // Staff, or Vercel Cron with its secret
+      run: ({ req }: { req: PayloadRequest }) => isStaff(req.user) || isCronRequest(req.headers),
     },
     tasks: [],
   },

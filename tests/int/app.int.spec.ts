@@ -319,6 +319,40 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('app for specialists', () => {
     expect([await login(PASSWORD), await login('new-password')]).toEqual([401, 200])
   })
 
+  it('logs out the other devices when a password changes', async () => {
+    const email = 'olena@example.com'
+    const enter = async () =>
+      (await payload.login({ collection: 'users', data: { email, password: PASSWORD } })).token!
+    const who = async (token: string) =>
+      (await payload.auth({ headers: new Headers({ Authorization: `JWT ${token}` }) })).user
+    const [phone, laptop] = [await enter(), await enter()]
+
+    const res = await call('/password', await who(phone), undefined, {
+      current: PASSWORD,
+      password: 'new-password',
+    })
+    expect(res.status).toBe(200)
+    expect([(await who(phone))?.email, await who(laptop)]).toEqual([email, null])
+  })
+
+  it('refuses short passwords and SVG files', async () => {
+    const user = {
+      name: 'Іван',
+      email: 'ivan@example.com',
+      password: '1234567',
+      role: 'editor' as const,
+    }
+    await expect(payload.create({ collection: 'users', data: user })).rejects.toThrow('8 символів')
+
+    const data = Buffer.from(
+      '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>',
+    )
+    const file = { data, mimetype: 'image/svg+xml', name: 'logo.svg', size: data.length }
+    await expect(
+      payload.create({ collection: 'media', data: { alt: 'x' }, file }),
+    ).rejects.toThrow()
+  })
+
   it('shows references and props only to people on the shoot', async () => {
     const png = await sharp({ create: { width: 2, height: 2, channels: 3, background: 'red' } })
       .png()

@@ -16,9 +16,11 @@ test.describe('Frontend', () => {
   })
 
   test('is protected from other sites', async ({ request }) => {
-    const headers = (await request.get('http://localhost:3000')).headers()
-    expect(headers['content-security-policy']).toBe("frame-ancestors 'self'")
-    expect(headers['x-content-type-options']).toBe('nosniff')
+    for (const path of ['/', '/app/login', '/admin/login', '/api/clients']) {
+      const headers = (await request.get(`http://localhost:3000${path}`)).headers()
+      expect(headers['content-security-policy']).toContain("frame-ancestors 'self'")
+      expect(headers['x-content-type-options']).toBe('nosniff')
+    }
 
     const graphql = await request.post('http://localhost:3000/api/graphql', {
       data: { query: '{ __typename }' },

@@ -6,6 +6,7 @@ import { generatePayloadCookie } from 'payload/shared'
 import type { User } from '@/payload-types'
 
 import { isOffice } from '../access/authenticated'
+import { MIN_PASSWORD_LENGTH } from '../collections/Users'
 import { requestApproval } from '../tasks/approval'
 import { ownOnly, ownShoots } from './scope'
 
@@ -81,9 +82,14 @@ const login: Endpoint = {
 }
 
 /** POST /api/app/password: people set their own password, so that the admin doesn't know it. */
-const changePassword = appEndpoint('/password', async ({ payload }, user, body) => {
+const changePassword = appEndpoint('/password', async (req, user, body) => {
+  const { payload } = req
   const { current, password } = body
-  if (typeof current !== 'string' || typeof password !== 'string' || password.length < 8) {
+  if (
+    typeof current !== 'string' ||
+    typeof password !== 'string' ||
+    password.length < MIN_PASSWORD_LENGTH
+  ) {
     return error('Новий пароль має містити щонайменше 8 символів', 400)
   }
   const data = { email: user.email, password: current }
@@ -93,7 +99,8 @@ const changePassword = appEndpoint('/password', async ({ payload }, user, body) 
   )
   if (!known) return error('Поточний пароль не підходить', 400)
 
-  await payload.update({ collection: 'users', id: user.id, data: { password } })
+  // Payload logs out the other devices, and `req` keeps this one logged in
+  await payload.update({ collection: 'users', id: user.id, data: { password }, req })
   return Response.json({ ok: true })
 })
 

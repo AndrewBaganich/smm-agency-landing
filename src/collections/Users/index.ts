@@ -1,7 +1,9 @@
-import type { Access, CollectionConfig } from 'payload'
+import { APIError, type Access, type CollectionConfig } from 'payload'
 
 import { admin, adminField, adminOrSelf } from '../../access/admin'
 import { adminUsers, canOpenAdmin } from '../../access/authenticated'
+
+export const MIN_PASSWORD_LENGTH = 8
 
 const staffOrSelf: Access = ({ req: { user } }) =>
   canOpenAdmin(user) || (user ? { id: { equals: user.id } } : false)
@@ -25,6 +27,16 @@ export const Users: CollectionConfig = {
     cookies: { sameSite: 'Lax', secure: Boolean(process.env.VERCEL) },
   },
   hooks: {
+    beforeValidate: [
+      ({ data }) => {
+        const password = data?.password
+        if (typeof password === 'string' && password && password.length < MIN_PASSWORD_LENGTH) {
+          const message = `Пароль має містити щонайменше ${MIN_PASSWORD_LENGTH} символів`
+          throw new APIError(message, 400, null, true)
+        }
+        return data
+      },
+    ],
     beforeDelete: [
       async ({ id, req }) => {
         await req.payload.delete({

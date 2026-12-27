@@ -11,7 +11,11 @@ const NEXT_PUBLIC_SERVER_URL = process.env.VERCEL_PROJECT_PRODUCTION_URL
   ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
   : process.env.__NEXT_PRIVATE_ORIGIN || 'http://localhost:3000'
 
+// 'self' and not 'none' for frames, because the admin shows its live preview in one
+const CSP = "frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'"
+
 const nextConfig: NextConfig = {
+  poweredByHeader: false,
   // Temporarily required on Windows until Next.js fixes Turbopack Sass resolution.
   // See: https://github.com/vercel/next.js/issues/86431
   sassOptions: {
@@ -49,14 +53,14 @@ const nextConfig: NextConfig = {
   },
   reactStrictMode: true,
   redirects,
-  // 'self' and not 'none', because the admin shows its live preview in a frame
   headers: async () => [
     {
       source: '/:path*',
       headers: [
-        { key: 'Content-Security-Policy', value: "frame-ancestors 'self'" },
+        { key: 'Content-Security-Policy', value: CSP },
         { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
         { key: 'X-Content-Type-Options', value: 'nosniff' },
+        { key: 'Permissions-Policy', value: 'camera=(), geolocation=(), microphone=()' },
         { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
       ],
     },
