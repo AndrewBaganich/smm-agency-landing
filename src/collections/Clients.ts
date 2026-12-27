@@ -4,7 +4,6 @@ import { APIError } from 'payload'
 
 import { admin, adminField } from '../access/admin'
 import { authenticated } from '../access/authenticated'
-import { markAnswered, replyToClient } from '../chat/endpoints'
 import { createGroupLink, unlinkGroup } from '../clients/endpoints'
 
 export const Clients: CollectionConfig = {
@@ -12,11 +11,11 @@ export const Clients: CollectionConfig = {
   labels: { singular: 'Клієнт', plural: 'Клієнти' },
   access: { create: admin, delete: admin, read: authenticated, update: admin },
   admin: {
-    defaultColumns: ['name', 'waitingSince', 'manager', 'status', 'contact'],
+    defaultColumns: ['name', 'telegramChatTitle', 'manager', 'status', 'contact'],
     group: 'CRM',
     useAsTitle: 'name',
   },
-  endpoints: [createGroupLink, unlinkGroup, replyToClient, markAnswered],
+  endpoints: [createGroupLink, unlinkGroup],
   hooks: {
     beforeDelete: [
       async ({ id, req }) => {
@@ -34,22 +33,10 @@ export const Clients: CollectionConfig = {
           )
         }
       },
-      async ({ id, req }) => {
-        await req.payload.delete({
-          collection: 'chat-messages',
-          where: { client: { equals: id } },
-          req,
-        })
-      },
     ],
   },
   fields: [
     { name: 'name', label: 'Назва', type: 'text', required: true },
-    {
-      name: 'chat',
-      type: 'ui',
-      admin: { components: { Field: '@/chat/ClientChat#ClientChat' } },
-    },
     { name: 'contact', label: 'Контактна особа', type: 'text' },
     { name: 'phone', label: 'Телефон', type: 'text' },
     { name: 'links', label: 'Instagram та інші сторінки', type: 'textarea' },
@@ -97,6 +84,23 @@ export const Clients: CollectionConfig = {
       },
     },
     {
+      name: 'planDay',
+      label: 'Контент-план щотижня',
+      type: 'select',
+      options: [
+        { label: 'Понеділок', value: '1' },
+        { label: 'Вівторок', value: '2' },
+        { label: 'Середа', value: '3' },
+        { label: 'Четвер', value: '4' },
+        { label: 'П’ятниця', value: '5' },
+      ],
+      admin: {
+        position: 'sidebar',
+        description:
+          'Цього дня SMM-спеціаліст отримає задачу скласти план на наступний тиждень, і бот нагадає в групі команди.',
+      },
+    },
+    {
       name: 'showAmount',
       label: 'Показувати суму в Telegram',
       type: 'checkbox',
@@ -104,19 +108,6 @@ export const Clients: CollectionConfig = {
       admin: {
         position: 'sidebar',
         description: 'Суму побачать усі учасники групи клієнта та групи команди.',
-      },
-    },
-    {
-      name: 'waitingSince',
-      label: 'Чекає на відповідь',
-      type: 'date',
-      index: true,
-      access: { create: () => false, update: () => false },
-      admin: {
-        position: 'sidebar',
-        readOnly: true,
-        condition: (data) => Boolean(data?.waitingSince),
-        date: { pickerAppearance: 'dayAndTime', displayFormat: 'dd.MM.yyyy HH:mm' },
       },
     },
     {

@@ -36,6 +36,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "budget": {
+          "name": "budget",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false
+        },
         "next_step": {
           "name": "next_step",
           "type": "varchar",
@@ -283,18 +289,19 @@
           "notNull": true,
           "default": "'active'"
         },
+        "plan_day": {
+          "name": "plan_day",
+          "type": "enum_clients_plan_day",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
         "show_amount": {
           "name": "show_amount",
           "type": "boolean",
           "primaryKey": false,
           "notNull": false,
           "default": true
-        },
-        "waiting_since": {
-          "name": "waiting_since",
-          "type": "timestamp(3) with time zone",
-          "primaryKey": false,
-          "notNull": false
         },
         "telegram_chat_title": {
           "name": "telegram_chat_title",
@@ -362,21 +369,6 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "clients_waiting_since_idx": {
-          "name": "clients_waiting_since_idx",
-          "columns": [
-            {
-              "expression": "waiting_since",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -536,6 +528,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "auto_key": {
+          "name": "auto_key",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
         "approval_chat_id": {
           "name": "approval_chat_id",
           "type": "varchar",
@@ -620,6 +618,21 @@
             }
           ],
           "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "tasks_auto_key_idx": {
+          "name": "tasks_auto_key_idx",
+          "columns": [
+            {
+              "expression": "auto_key",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -923,178 +936,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.chat_messages": {
-      "name": "chat_messages",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "serial",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "client_id": {
-          "name": "client_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "chat_id": {
-          "name": "chat_id",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "message_id": {
-          "name": "message_id",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "author": {
-          "name": "author",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "side": {
-          "name": "side",
-          "type": "enum_chat_messages_side",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "text": {
-          "name": "text",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "sent_at": {
-          "name": "sent_at",
-          "type": "timestamp(3) with time zone",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp(3) with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp(3) with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "chat_messages_client_idx": {
-          "name": "chat_messages_client_idx",
-          "columns": [
-            {
-              "expression": "client_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "chat_messages_sent_at_idx": {
-          "name": "chat_messages_sent_at_idx",
-          "columns": [
-            {
-              "expression": "sent_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "chat_messages_updated_at_idx": {
-          "name": "chat_messages_updated_at_idx",
-          "columns": [
-            {
-              "expression": "updated_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "chat_messages_created_at_idx": {
-          "name": "chat_messages_created_at_idx",
-          "columns": [
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "chatId_messageId_idx": {
-          "name": "chatId_messageId_idx",
-          "columns": [
-            {
-              "expression": "chat_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "message_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "chat_messages_client_id_clients_id_fk": {
-          "name": "chat_messages_client_id_clients_id_fk",
-          "tableFrom": "chat_messages",
-          "tableTo": "clients",
-          "columnsFrom": [
-            "client_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.payments": {
       "name": "payments",
       "schema": "",
@@ -1261,6 +1102,214 @@
           "tableTo": "clients",
           "columnsFrom": [
             "client_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.expenses": {
+      "name": "expenses",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "title": {
+          "name": "title",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kind": {
+          "name": "kind",
+          "type": "enum_expenses_kind",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "employee_id": {
+          "name": "employee_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "amount": {
+          "name": "amount",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "due_date": {
+          "name": "due_date",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "notes": {
+          "name": "notes",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "status": {
+          "name": "status",
+          "type": "enum_expenses_status",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'unpaid'"
+        },
+        "repeat": {
+          "name": "repeat",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
+        "paid_at": {
+          "name": "paid_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "repeat_day": {
+          "name": "repeat_day",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "repeated_at": {
+          "name": "repeated_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "expenses_kind_idx": {
+          "name": "expenses_kind_idx",
+          "columns": [
+            {
+              "expression": "kind",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "expenses_employee_idx": {
+          "name": "expenses_employee_idx",
+          "columns": [
+            {
+              "expression": "employee_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "expenses_due_date_idx": {
+          "name": "expenses_due_date_idx",
+          "columns": [
+            {
+              "expression": "due_date",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "expenses_status_idx": {
+          "name": "expenses_status_idx",
+          "columns": [
+            {
+              "expression": "status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "expenses_updated_at_idx": {
+          "name": "expenses_updated_at_idx",
+          "columns": [
+            {
+              "expression": "updated_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "expenses_created_at_idx": {
+          "name": "expenses_created_at_idx",
+          "columns": [
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "expenses_employee_id_team_id_fk": {
+          "name": "expenses_employee_id_team_id_fk",
+          "tableFrom": "expenses",
+          "tableTo": "team",
+          "columnsFrom": [
+            "employee_id"
           ],
           "columnsTo": [
             "id"
@@ -8128,6 +8177,31 @@
           "notNull": false,
           "default": true
         },
+        "telegram_linked": {
+          "name": "telegram_linked",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
+        "telegram_chat_id": {
+          "name": "telegram_chat_id",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "link_code": {
+          "name": "link_code",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "link_expires_at": {
+          "name": "link_expires_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
         "updated_at": {
           "name": "updated_at",
           "type": "timestamp(3) with time zone",
@@ -8155,6 +8229,36 @@
             }
           ],
           "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "team_telegram_chat_id_idx": {
+          "name": "team_telegram_chat_id_idx",
+          "columns": [
+            {
+              "expression": "telegram_chat_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "team_link_code_idx": {
+          "name": "team_link_code_idx",
+          "columns": [
+            {
+              "expression": "link_code",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -11367,14 +11471,14 @@
           "primaryKey": false,
           "notNull": false
         },
-        "chat_messages_id": {
-          "name": "chat_messages_id",
+        "payments_id": {
+          "name": "payments_id",
           "type": "integer",
           "primaryKey": false,
           "notNull": false
         },
-        "payments_id": {
-          "name": "payments_id",
+        "expenses_id": {
+          "name": "expenses_id",
           "type": "integer",
           "primaryKey": false,
           "notNull": false
@@ -11570,11 +11674,11 @@
           "method": "btree",
           "with": {}
         },
-        "payload_locked_documents_rels_chat_messages_id_idx": {
-          "name": "payload_locked_documents_rels_chat_messages_id_idx",
+        "payload_locked_documents_rels_payments_id_idx": {
+          "name": "payload_locked_documents_rels_payments_id_idx",
           "columns": [
             {
-              "expression": "chat_messages_id",
+              "expression": "payments_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -11585,11 +11689,11 @@
           "method": "btree",
           "with": {}
         },
-        "payload_locked_documents_rels_payments_id_idx": {
-          "name": "payload_locked_documents_rels_payments_id_idx",
+        "payload_locked_documents_rels_expenses_id_idx": {
+          "name": "payload_locked_documents_rels_expenses_id_idx",
           "columns": [
             {
-              "expression": "payments_id",
+              "expression": "expenses_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -11877,12 +11981,12 @@
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
-        "payload_locked_documents_rels_chat_messages_fk": {
-          "name": "payload_locked_documents_rels_chat_messages_fk",
+        "payload_locked_documents_rels_payments_fk": {
+          "name": "payload_locked_documents_rels_payments_fk",
           "tableFrom": "payload_locked_documents_rels",
-          "tableTo": "chat_messages",
+          "tableTo": "payments",
           "columnsFrom": [
-            "chat_messages_id"
+            "payments_id"
           ],
           "columnsTo": [
             "id"
@@ -11890,12 +11994,12 @@
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
-        "payload_locked_documents_rels_payments_fk": {
-          "name": "payload_locked_documents_rels_payments_fk",
+        "payload_locked_documents_rels_expenses_fk": {
+          "name": "payload_locked_documents_rels_expenses_fk",
           "tableFrom": "payload_locked_documents_rels",
-          "tableTo": "payments",
+          "tableTo": "expenses",
           "columnsFrom": [
-            "payments_id"
+            "expenses_id"
           ],
           "columnsTo": [
             "id"
@@ -13021,6 +13125,17 @@
         "finished"
       ]
     },
+    "public.enum_clients_plan_day": {
+      "name": "enum_clients_plan_day",
+      "schema": "public",
+      "values": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ]
+    },
     "public.enum_tasks_status": {
       "name": "enum_tasks_status",
       "schema": "public",
@@ -13040,17 +13155,28 @@
         "sent"
       ]
     },
-    "public.enum_chat_messages_side": {
-      "name": "enum_chat_messages_side",
-      "schema": "public",
-      "values": [
-        "client",
-        "team",
-        "bot"
-      ]
-    },
     "public.enum_payments_status": {
       "name": "enum_payments_status",
+      "schema": "public",
+      "values": [
+        "unpaid",
+        "paid",
+        "cancelled"
+      ]
+    },
+    "public.enum_expenses_kind": {
+      "name": "enum_expenses_kind",
+      "schema": "public",
+      "values": [
+        "salary",
+        "tax",
+        "ads",
+        "tools",
+        "other"
+      ]
+    },
+    "public.enum_expenses_status": {
+      "name": "enum_expenses_status",
       "schema": "public",
       "values": [
         "unpaid",
@@ -13372,6 +13498,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "a23d44f9-81e2-4266-9461-87f2d4558ae9",
+  "id": "a46f618e-a5e0-45c1-bff1-b184dfced717",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

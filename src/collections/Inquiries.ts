@@ -23,6 +23,7 @@ export const Inquiries: CollectionConfig = {
   },
   admin: {
     defaultColumns: ['name', 'status', 'owner', 'channel', 'nextStepAt', 'createdAt'],
+    components: { beforeListTable: ['@/inquiries/Pipeline#Pipeline'] },
     group: 'CRM',
     useAsTitle: 'name',
   },
@@ -50,6 +51,7 @@ export const Inquiries: CollectionConfig = {
     { name: 'phone', label: 'Телефон', type: 'text' },
     { name: 'contact', label: 'Instagram, Telegram або пошта', type: 'text' },
     { name: 'message', label: 'Повідомлення', type: 'textarea' },
+    { name: 'budget', label: 'Можлива сума на місяць, грн', type: 'number', min: 0 },
     { name: 'nextStep', label: 'Наступний крок', type: 'text' },
     {
       name: 'nextStepAt',

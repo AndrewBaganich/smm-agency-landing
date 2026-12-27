@@ -6,6 +6,8 @@ import { summaryCron } from '../crm/cron'
 import { dayToISO, kyivDay } from '../payments/dates'
 import { toOptions } from '../payments/statuses'
 import { askApproval } from '../tasks/approval'
+import { announceTask } from '../team/reminders'
+import { afterResponse } from '../utilities/afterResponse'
 import { TASK_STATUSES } from '../tasks/statuses'
 
 export const Tasks: CollectionConfig = {
@@ -20,6 +22,16 @@ export const Tasks: CollectionConfig = {
   defaultSort: 'dueDate',
   endpoints: [summaryCron, askApproval],
   hooks: {
+    afterChange: [
+      ({ doc, previousDoc, req }) => {
+        const id = (value: unknown) => (value as { id?: number } | null)?.id ?? value
+        // The site's own tasks are in the morning reminder that follows them
+        if (doc.assignee && id(doc.assignee) !== id(previousDoc?.assignee) && !doc.autoKey) {
+          afterResponse(req.payload, () => announceTask(req.payload, doc))
+        }
+        return doc
+      },
+    ],
     beforeChange: [
       ({ data }) => {
         if (data.dueDate) data.dueDate = dayToISO(kyivDay(data.dueDate))
@@ -80,6 +92,8 @@ export const Tasks: CollectionConfig = {
         components: { Field: '@/tasks/ApprovalButton#ApprovalButton' },
       },
     },
+    // Set on tasks that the site adds itself, so that it adds each of them once
+    { name: 'autoKey', type: 'text', unique: true, admin: { hidden: true } },
     { name: 'approvalChatId', type: 'text', admin: { hidden: true } },
     { name: 'approvalMessageId', type: 'text', admin: { hidden: true } },
   ],

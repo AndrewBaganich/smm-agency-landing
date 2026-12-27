@@ -71,8 +71,8 @@ export interface Config {
     clients: Client;
     tasks: Task;
     messages: Message;
-    'chat-messages': ChatMessage;
     payments: Payment;
+    expenses: Expense;
     reminders: Reminder;
     pages: Page;
     posts: Post;
@@ -107,8 +107,8 @@ export interface Config {
     clients: ClientsSelect<false> | ClientsSelect<true>;
     tasks: TasksSelect<false> | TasksSelect<true>;
     messages: MessagesSelect<false> | MessagesSelect<true>;
-    'chat-messages': ChatMessagesSelect<false> | ChatMessagesSelect<true>;
     payments: PaymentsSelect<false> | PaymentsSelect<true>;
+    expenses: ExpensesSelect<false> | ExpensesSelect<true>;
     reminders: RemindersSelect<false> | RemindersSelect<true>;
     pages: PagesSelect<false> | PagesSelect<true>;
     posts: PostsSelect<false> | PostsSelect<true>;
@@ -185,6 +185,7 @@ export interface Inquiry {
   phone?: string | null;
   contact?: string | null;
   message?: string | null;
+  budget?: number | null;
   nextStep?: string | null;
   /**
    * Цього дня крок з’явиться в ранковому підсумку команди.
@@ -233,10 +234,13 @@ export interface Client {
    */
   status: 'active' | 'paused' | 'finished';
   /**
+   * Цього дня SMM-спеціаліст отримає задачу скласти план на наступний тиждень, і бот нагадає в групі команди.
+   */
+  planDay?: ('1' | '2' | '3' | '4' | '5') | null;
+  /**
    * Суму побачать усі учасники групи клієнта та групи команди.
    */
   showAmount?: boolean | null;
-  waitingSince?: string | null;
   telegramChatTitle?: string | null;
   telegramChatId?: string | null;
   linkCode?: string | null;
@@ -258,6 +262,10 @@ export interface Team {
   photo: number | Media;
   instagramUrl?: string | null;
   featured?: boolean | null;
+  telegramLinked?: boolean | null;
+  telegramChatId?: string | null;
+  linkCode?: string | null;
+  linkExpiresAt?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -400,6 +408,7 @@ export interface Task {
   status: 'todo' | 'doing' | 'review' | 'approved' | 'done';
   assignee?: (number | null) | Team;
   dueDate?: string | null;
+  autoKey?: string | null;
   approvalChatId?: string | null;
   approvalMessageId?: string | null;
   updatedAt: string;
@@ -450,17 +459,24 @@ export interface Message {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "chat-messages".
+ * via the `definition` "expenses".
  */
-export interface ChatMessage {
+export interface Expense {
   id: number;
-  client: number | Client;
-  chatId: string;
-  messageId: string;
-  author: string;
-  side: 'client' | 'team' | 'bot';
-  text: string;
-  sentAt: string;
+  title: string;
+  kind: 'salary' | 'tax' | 'ads' | 'tools' | 'other';
+  employee?: (number | null) | Team;
+  amount: number;
+  dueDate: string;
+  notes?: string | null;
+  status: 'unpaid' | 'paid' | 'cancelled';
+  /**
+   * Наступна витрата створиться сама в день оплати. Щоб зупинити, зніміть позначку в останній.
+   */
+  repeat?: boolean | null;
+  paidAt?: string | null;
+  repeatDay?: number | null;
+  repeatedAt?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1314,12 +1330,12 @@ export interface PayloadLockedDocument {
         value: number | Message;
       } | null)
     | ({
-        relationTo: 'chat-messages';
-        value: number | ChatMessage;
-      } | null)
-    | ({
         relationTo: 'payments';
         value: number | Payment;
+      } | null)
+    | ({
+        relationTo: 'expenses';
+        value: number | Expense;
       } | null)
     | ({
         relationTo: 'reminders';
@@ -1428,6 +1444,7 @@ export interface InquiriesSelect<T extends boolean = true> {
   phone?: T;
   contact?: T;
   message?: T;
+  budget?: T;
   nextStep?: T;
   nextStepAt?: T;
   notes?: T;
@@ -1460,8 +1477,8 @@ export interface ClientsSelect<T extends boolean = true> {
   tasks?: T;
   payments?: T;
   status?: T;
+  planDay?: T;
   showAmount?: T;
-  waitingSince?: T;
   telegramChatTitle?: T;
   telegramChatId?: T;
   linkCode?: T;
@@ -1482,6 +1499,7 @@ export interface TasksSelect<T extends boolean = true> {
   status?: T;
   assignee?: T;
   dueDate?: T;
+  autoKey?: T;
   approvalChatId?: T;
   approvalMessageId?: T;
   updatedAt?: T;
@@ -1504,21 +1522,6 @@ export interface MessagesSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "chat-messages_select".
- */
-export interface ChatMessagesSelect<T extends boolean = true> {
-  client?: T;
-  chatId?: T;
-  messageId?: T;
-  author?: T;
-  side?: T;
-  text?: T;
-  sentAt?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payments_select".
  */
 export interface PaymentsSelect<T extends boolean = true> {
@@ -1526,6 +1529,25 @@ export interface PaymentsSelect<T extends boolean = true> {
   service?: T;
   amount?: T;
   dueDate?: T;
+  status?: T;
+  repeat?: T;
+  paidAt?: T;
+  repeatDay?: T;
+  repeatedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "expenses_select".
+ */
+export interface ExpensesSelect<T extends boolean = true> {
+  title?: T;
+  kind?: T;
+  employee?: T;
+  amount?: T;
+  dueDate?: T;
+  notes?: T;
   status?: T;
   repeat?: T;
   paidAt?: T;
@@ -1952,6 +1974,10 @@ export interface TeamSelect<T extends boolean = true> {
   photo?: T;
   instagramUrl?: T;
   featured?: T;
+  telegramLinked?: T;
+  telegramChatId?: T;
+  linkCode?: T;
+  linkExpiresAt?: T;
   updatedAt?: T;
   createdAt?: T;
 }

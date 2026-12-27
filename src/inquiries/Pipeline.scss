@@ -1,0 +1,45 @@
+.pipeline {
+  display: flex;
+  gap: calc(var(--base) * 0.75);
+  margin-bottom: calc(var(--base) * 1.5);
+  padding-bottom: calc(var(--base) * 0.5);
+  overflow-x: auto;
+
+  &__stage {
+    flex: 1 0 240px;
+    padding: calc(var(--base) * 0.6);
+    border-radius: var(--style-radius-m);
+    background: var(--theme-elevation-50);
+
+    h3 {
+      margin: 0;
+      font-size: 1rem;
+    }
+
+    > small {
+      color: var(--theme-elevation-600);
+    }
+  }
+
+  &__card {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--base) * 0.25);
+    margin-top: calc(var(--base) * 0.5);
+    padding: calc(var(--base) * 0.6);
+    border: 1px solid var(--theme-elevation-100);
+    border-radius: var(--style-radius-m);
+    background: var(--theme-elevation-0);
+    overflow-wrap: anywhere;
+
+    select {
+      margin-top: calc(var(--base) * 0.25);
+      padding: calc(var(--base) * 0.3);
+      border: 1px solid var(--theme-elevation-150);
+      border-radius: var(--style-radius-s);
+      background: var(--theme-input-bg);
+      color: inherit;
+      font: inherit;
+    }
+  }
+}

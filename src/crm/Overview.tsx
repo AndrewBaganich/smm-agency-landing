@@ -7,7 +7,7 @@ import type { User } from '@/payload-types'
 
 import { isAdmin } from '@/access/admin'
 import { OPEN_STATUSES } from '@/inquiries/statuses'
-import { dayToISO, kyivDay, nextMonth } from '@/payments/dates'
+import { addDays, dayToISO, kyivDay, nextMonth } from '@/payments/dates'
 import './Overview.scss'
 
 type Card = { title: string; value: string | number; note?: string; href: string; alert?: boolean }
@@ -24,9 +24,9 @@ const listURL = (collection: string, filters: [field: string, operator: string, 
     ]),
   )
 
-const loadPayments = async (payload: Payload, where: Where) => {
+const loadSums = async (payload: Payload, collection: 'expenses' | 'payments', where: Where) => {
   const { docs } = await payload.find({
-    collection: 'payments',
+    collection,
     where,
     depth: 0,
     pagination: false,
@@ -43,36 +43,60 @@ const loadPayments = async (payload: Payload, where: Where) => {
 const moneyCards = async (payload: Payload, today: string): Promise<Card[]> => {
   const start = dayToISO(`${today.slice(0, 8)}01`)
   const end = dayToISO(nextMonth(today, 1))
-  const [month, overdue] = await Promise.all([
-    loadPayments(payload, {
-      status: { not_equals: 'cancelled' },
-      dueDate: { greater_than_equal: start, less_than: end },
-    }),
-    loadPayments(payload, {
+  const now = dayToISO(today)
+  const soon = dayToISO(addDays(today, 7))
+  const thisMonth: Where = {
+    status: { not_equals: 'cancelled' },
+    dueDate: { greater_than_equal: start, less_than: end },
+  }
+  const [income, overdue, costs, upcoming] = await Promise.all([
+    loadSums(payload, 'payments', thisMonth),
+    loadSums(payload, 'payments', { status: { equals: 'unpaid' }, dueDate: { less_than: now } }),
+    loadSums(payload, 'expenses', thisMonth),
+    loadSums(payload, 'expenses', {
       status: { equals: 'unpaid' },
-      dueDate: { less_than: dayToISO(today) },
+      dueDate: { less_than_equal: soon },
     }),
   ])
 
   return [
     {
-      title: 'Оплачено цього місяця',
-      value: money(month.paid),
-      note: `із запланованих ${money(month.total)}`,
+      title: 'Оплачено клієнтами цього місяця',
+      value: money(income.paid),
+      note: `із запланованих ${money(income.total)}`,
       href: listURL('payments', [
         ['dueDate', 'greater_than_equal', start],
         ['dueDate', 'less_than', end],
       ]),
     },
     {
-      title: 'Прострочені платежі',
+      title: 'Прострочені платежі клієнтів',
       value: money(overdue.total),
       note: `платежів: ${overdue.count}`,
       href: listURL('payments', [
         ['status', 'equals', 'unpaid'],
-        ['dueDate', 'less_than', dayToISO(today)],
+        ['dueDate', 'less_than', now],
       ]),
       alert: overdue.count > 0,
+    },
+    {
+      title: 'Сплатити протягом 7 днів',
+      value: money(upcoming.total),
+      note: `зарплати, податки та інше: ${upcoming.count}`,
+      href: listURL('expenses', [
+        ['status', 'equals', 'unpaid'],
+        ['dueDate', 'less_than_equal', soon],
+      ]),
+      alert: upcoming.count > 0,
+    },
+    {
+      title: 'Прибуток цього місяця',
+      value: money(income.paid - costs.paid),
+      note: `витрати: ${money(costs.paid)} із ${money(costs.total)}`,
+      href: listURL('expenses', [
+        ['dueDate', 'greater_than_equal', start],
+        ['dueDate', 'less_than', end],
+      ]),
     },
   ]
 }
@@ -85,8 +109,7 @@ export const Overview = async ({ payload, user }: { payload: Payload; user?: Use
   const count = async (collection: 'clients' | 'inquiries' | 'tasks', where: Where) =>
     (await payload.count({ collection, where })).totalDocs
 
-  const [waiting, fresh, open, tasks, late, clients, moneyList] = await Promise.all([
-    count('clients', { waitingSince: { exists: true } }),
+  const [fresh, open, tasks, late, clients, moneyList] = await Promise.all([
     count('inquiries', { status: { equals: 'new' } }),
     count('inquiries', { status: { in: [...OPEN_STATUSES] } }),
     count('tasks', { status: { not_equals: 'done' } }),
@@ -96,13 +119,6 @@ export const Overview = async ({ payload, user }: { payload: Payload; user?: Use
   ])
 
   const cards: Card[] = [
-    {
-      title: 'Чекають на відповідь',
-      value: waiting,
-      note: 'клієнти в Telegram',
-      href: listURL('clients', [['waitingSince', 'exists', 'true']]),
-      alert: waiting > 0,
-    },
     {
       title: 'Нові заявки',
       value: fresh,

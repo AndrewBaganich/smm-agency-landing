@@ -21,9 +21,9 @@ import { Team } from './collections/Team'
 import { Inquiries } from './collections/Inquiries'
 import { Clients } from './collections/Clients'
 import { Payments } from './collections/Payments'
-import { ChatMessages } from './collections/ChatMessages'
 import { Messages } from './collections/Messages'
 import { Tasks } from './collections/Tasks'
+import { Expenses } from './collections/Expenses'
 import { Reminders } from './collections/Reminders'
 import { telegramEndpoints } from './telegram/endpoints'
 
@@ -74,8 +74,8 @@ export default buildConfig({
     Clients,
     Tasks,
     Messages,
-    ChatMessages,
     Payments,
+    Expenses,
     Reminders,
     Pages,
     Posts,

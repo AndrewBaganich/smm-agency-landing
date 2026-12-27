@@ -2,7 +2,7 @@ import type { CollectionConfig } from 'payload'
 
 import { admin } from '../access/admin'
 import { paymentsPreviewCron, paymentsSendCron } from '../payments/cron'
-import { dayToISO, kyivDay } from '../payments/dates'
+import { keepDates } from '../payments/monthly'
 import { sendTest } from '../payments/test'
 import { PAYMENT_STATUSES, toOptions } from '../payments/statuses'
 
@@ -19,26 +19,7 @@ export const Payments: CollectionConfig = {
   defaultSort: 'dueDate',
   endpoints: [paymentsPreviewCron, paymentsSendCron, sendTest],
   hooks: {
-    beforeChange: [
-      ({ data, operation, originalDoc }) => {
-        if (data.dueDate) {
-          const day = kyivDay(data.dueDate)
-          const moved = !originalDoc?.dueDate || kyivDay(originalDoc.dueDate) !== day
-
-          data.dueDate = dayToISO(day)
-          // Remembers the 31st, so that a short February does not move all later payments
-          if (moved && !(operation === 'create' && data.repeatDay))
-            data.repeatDay = Number(day.slice(8))
-        }
-
-        if (data.status === 'paid') {
-          data.paidAt = data.paidAt || originalDoc?.paidAt || new Date().toISOString()
-        } else if (data.status) {
-          data.paidAt = null
-        }
-        return data
-      },
-    ],
+    beforeChange: [keepDates],
     beforeDelete: [
       async ({ id, req }) => {
         await req.payload.delete({

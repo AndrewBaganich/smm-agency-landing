@@ -11,7 +11,7 @@ type Props = {
   /** When set, the button has to be pressed twice, and this is its text in between. */
   confirm?: string
   disabled?: boolean
-  onDone: (data: Record<string, number>) => string
+  onDone: (data: Record<string, number | string>) => string
 }
 
 /** A button for the saved record. It stays off while the form has changes that are not saved. */

@@ -240,14 +240,17 @@ Reminders and `/payments` include the amount unless "Показувати сум
 
 In the team group, `/requests` lists open inquiries, `/payments` lists unpaid payments up to 14 days ahead, and `/today` shows the morning summary.
 
-### Client chats, tasks and messages
+### CRM
 
-The CRM part of the admin starts with an overview. At 07:00 UTC the team group gets a summary of unanswered clients, new inquiries, next steps, tasks and payments that are due.
+The CRM part of the admin starts with an overview. Chats with clients stay in Telegram, the site doesn't store them.
 
-- **Chats:** a client's page shows what is written in the linked group, and answers go there through the bot. Whoever is in the team group counts as a colleague, so a message from anyone else marks the client as waiting. For this the bot has to see all messages: in @BotFather, `/setprivacy` → your bot → Disable, then remove the bot from each client group and add it again. `/api/telegram/setup` shows whether it worked. Messages from before that are not available.
-- **Tasks:** `/task text` in a client's group or the team group adds a task, and so does answering a message with `/task`. A task with a text or link for the client can be sent to the client's group for approval.
+- **Tasks:** `/task text` in a client's group or the team group adds a task, and so does answering a message with `/task`. It goes to the client's SMM specialist. A task with a text or link for the client can be sent to the client's group for approval.
+- **Reminders for each colleague:** open the person in Team, create their Telegram link and send it to them. After they press Start, they hear about new tasks at once and get their own list every morning at 07:00 UTC, with "Готово" buttons. `/my` shows it at any time.
+- **Weekly content plan:** choose a day on the client's page. Every week on that day, the client's specialist gets the task to plan the next week.
+- **Morning summary:** at 07:00 UTC the team group gets new inquiries, next steps, tasks and client payments that are due. `/today` shows it at any time.
+- **Sales pipeline:** above the list of inquiries. Those from Instagram, calls or referrals are added by hand. "Зробити клієнтом" turns one into a client.
+- **Expenses and payroll:** salaries for each employee, taxes and other costs, repeated monthly if needed. Only admins see them, and the bot never mentions them.
 - **Messages to clients:** one text to chosen or all active clients. Each message can be sent once.
-- **Inquiries** from Instagram, calls or referrals are added by hand. "Зробити клієнтом" turns one into a client.
 
 ### Docker
 

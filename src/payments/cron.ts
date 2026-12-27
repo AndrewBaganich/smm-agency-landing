@@ -1,7 +1,7 @@
 import type { Endpoint } from 'payload'
 
 import { isCronRequest } from '../utilities/cron'
-import { repeatPayments } from './repeat'
+import { repeatMonthly } from './monthly'
 import { previewReminders, sendReminders } from './reminders'
 
 const unauthorized = () => Response.json({ error: 'unauthorized' }, { status: 401 })
@@ -13,7 +13,8 @@ export const paymentsPreviewCron: Endpoint = {
   handler: async ({ headers, payload }) => {
     if (!isCronRequest(headers)) return unauthorized()
 
-    const created = await repeatPayments(payload)
+    const created =
+      (await repeatMonthly(payload, 'payments')) + (await repeatMonthly(payload, 'expenses'))
     const previewed = await previewReminders(payload)
     return Response.json({ created, previewed })
   },

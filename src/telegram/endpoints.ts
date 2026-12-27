@@ -1,7 +1,6 @@
 import type { Endpoint, Payload } from 'payload'
 
 import { isAdmin } from '@/access/admin'
-import { type Message, receiveMessage } from '@/chat/store'
 import {
   type Chat,
   findClientByChat,
@@ -13,13 +12,21 @@ import { pressReminderButton } from '@/payments/reminders'
 import { getServerSideURL } from '@/utilities/getURL'
 import { pressApprovalButton } from '@/tasks/approval'
 import { addTask } from '@/tasks/create'
+import { linkMember } from '@/team/link'
+import { pressDoneButton, sendOwnTasks } from '@/team/reminders'
 import { callTelegram, isTelegramRequest, webhookSecret } from './api'
-import { answerCommand, TEAM_COMMANDS, GROUP_COMMANDS } from './commands'
+import { PRIVATE_COMMANDS, answerCommand, TEAM_COMMANDS, GROUP_COMMANDS } from './commands'
 import { isTeamChat } from './team'
 
 type Person = { first_name: string; last_name?: string }
 type Update = {
-  message?: Message
+  message?: {
+    chat: Chat
+    from?: Person
+    text?: string
+    reply_to_message?: { text?: string; caption?: string }
+    migrate_to_chat_id?: number
+  }
   my_chat_member?: { chat: Chat; new_chat_member: { status: string } }
   callback_query?: {
     id: string
@@ -41,6 +48,9 @@ const pressButton = async (payload: Payload, query: NonNullable<Update['callback
     const action = reminder[1] as 'paid' | 'skip'
     return pressReminderButton(payload, action, Number(reminder[2]), person, query.message)
   }
+
+  const done = query.data?.match(/^task:done:(\d+)$/)
+  if (done && query.message) return pressDoneButton(payload, Number(done[1]), query.message)
 
   const task = query.data?.match(/^task:(approve|changes):(\d+)$/)
   if (task && query.message) {
@@ -86,7 +96,12 @@ const readMessage = async (payload: Payload, message: NonNullable<Update['messag
   if (newId) return moveGroup(payload, chat.id, newId)
 
   const code = text.match(/^\/start(?:@\w+)? ([\w-]+)$/)?.[1]
-  if (code) return linkGroup(payload, code, chat)
+  if (code) {
+    return chat.type === 'private'
+      ? linkMember(payload, code, chat.id)
+      : linkGroup(payload, code, chat)
+  }
+  if (chat.type === 'private' && text === '/my') return sendOwnTasks(payload, chat.id)
 
   const task = text.match(/^\/task(?:@\w+)?(?:\s+([\s\S]*))?$/)
   if (task) {
@@ -101,10 +116,7 @@ const readMessage = async (payload: Payload, message: NonNullable<Update['messag
     ? `ID цього чату: ${chat.id}`
     : // Inquiries and payments must never show up in a client's group
       isTeamChat(chat.id) && (await answerCommand(payload, text))
-  if (answer) return callTelegram('sendMessage', { chat_id: chat.id, text: answer })
-
-  const client = !isTeamChat(chat.id) && (await findClientByChat(payload, chat.id))
-  if (client) await receiveMessage(payload, client.id, message)
+  if (answer) await callTelegram('sendMessage', { chat_id: chat.id, text: answer })
 }
 
 /** POST /api/telegram/webhook: updates from Telegram. */
@@ -149,9 +161,7 @@ const setup: Endpoint = {
 
     try {
       const url = `${getServerSideURL()}/api/telegram/webhook`
-      const bot = await callTelegram<{ username: string; can_read_all_group_messages: boolean }>(
-        'getMe',
-      )
+      const bot = await callTelegram<{ username: string }>('getMe')
 
       await callTelegram('setWebhook', {
         url,
@@ -160,9 +170,6 @@ const setup: Endpoint = {
       })
 
       const chatId = process.env.TELEGRAM_TEAM_CHAT_ID
-      const chats = bot.can_read_all_group_messages
-        ? 'The bot sees messages in client groups'
-        : 'The bot sees only commands: turn Group Privacy off in @BotFather, then add the bot to each client group again'
       const group = chatId
         ? await callTelegram<{ title?: string }>('getChat', { chat_id: chatId }).then(
             ({ title }) => title,
@@ -174,6 +181,10 @@ const setup: Endpoint = {
         commands: GROUP_COMMANDS,
         scope: { type: 'all_group_chats' },
       }).catch((err) => req.payload.logger.warn({ err, msg: 'No command menu was set' }))
+      await callTelegram('setMyCommands', {
+        commands: PRIVATE_COMMANDS,
+        scope: { type: 'all_private_chats' },
+      }).catch((err) => req.payload.logger.warn({ err, msg: 'No command menu was set' }))
       if (chatId) {
         await callTelegram('setMyCommands', {
           commands: TEAM_COMMANDS,
@@ -181,7 +192,7 @@ const setup: Endpoint = {
         }).catch((err) => req.payload.logger.warn({ err, msg: 'No command menu was set' }))
       }
 
-      return Response.json({ bot: `@${bot.username}`, webhook: url, group, chats })
+      return Response.json({ bot: `@${bot.username}`, webhook: url, group })
     } catch (err) {
       return Response.json({ error: (err as Error).message }, { status: 502 })
     }

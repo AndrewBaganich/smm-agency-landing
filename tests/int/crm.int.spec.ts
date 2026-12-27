@@ -1,16 +1,19 @@
 import type { Payload, PayloadRequest } from 'payload'
 
+import { sql } from '@payloadcms/db-postgres'
 import { getPayload } from 'payload'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { Client } from '@/payload-types'
 
 import config from '@/payload.config'
-import { markAnswered, replyToClient } from '@/chat/endpoints'
 import { summaryCron } from '@/crm/cron'
 import { createClient } from '@/inquiries/client'
 import { sendPendingAlerts } from '@/inquiries/telegram'
 import { sendMessage } from '@/messages/send'
+import { repeatMonthly } from '@/payments/monthly'
+import { kyivDay } from '@/payments/dates'
+import { createTeamLink } from '@/team/link'
 import { askApproval } from '@/tasks/approval'
 import { webhookSecret } from '@/telegram/api'
 import { telegramEndpoints } from '@/telegram/endpoints'
@@ -64,9 +67,33 @@ const addClient = (data: Partial<Client> = {}) =>
   })
 
 const readClient = (id: number) => payload.findByID({ collection: 'clients', id })
-const chat = async () =>
-  (await payload.find({ collection: 'chat-messages', sort: 'id', pagination: false })).docs
 const tasks = async () => (await payload.find({ collection: 'tasks', sort: 'id' })).docs
+
+const runMorning = async () =>
+  (
+    await summaryCron.handler({
+      payload,
+      headers: new Headers({ authorization: 'Bearer cron' }),
+    } as PayloadRequest)
+  ).json()
+
+/** Team members need a photo, so they are added past the upload. */
+const addMember = async (name: string) => {
+  const { rows } = await payload.db.drizzle.execute(sql`
+    WITH photo AS (INSERT INTO "media" ("filename") VALUES (${`${crypto.randomUUID()}.png`}) RETURNING "id")
+    INSERT INTO "team" ("name", "position", "photo_id") SELECT ${name}, 'SMM', "id" FROM photo
+    RETURNING "id"`)
+  return Number(rows[0].id)
+}
+
+const link = async (id: number, chat: number) => {
+  const { url } = await (await createTeamLink.handler(as('admin', id))).json()
+  await write(COLLEAGUE, {
+    text: `/start ${url.split('start=')[1]}`,
+    chat: { id: chat, type: 'private' },
+  })
+  return url.split('start=')[1] as string
+}
 
 describe.skipIf(!process.env.TEST_DATABASE_URL)('CRM', () => {
   beforeAll(async () => {
@@ -99,64 +126,19 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('CRM', () => {
       'messages',
       'clients',
       'inquiries',
+      'expenses',
+      'team',
     ] as const) {
       await payload.delete({ collection, where })
     }
     calls = []
     broken = []
+    vi.useRealTimers()
   })
 
   afterAll(() => {
     vi.unstubAllGlobals()
     vi.unstubAllEnvs()
-  })
-
-  it('keeps the chat and knows which clients wait for an answer', async () => {
-    const { id } = await addClient()
-
-    await write(CUSTOMER, { text: 'Добрий день' })
-    const { waitingSince } = await readClient(id)
-    expect(waitingSince).toBeTruthy()
-    await write(CUSTOMER, { photo: [{}], caption: 'Ось лого' })
-    expect((await readClient(id)).waitingSince).toBe(waitingSince)
-
-    await write(COLLEAGUE, { text: 'Дякуємо' })
-    expect((await readClient(id)).waitingSince).toBeNull()
-
-    await write(CUSTOMER, { new_chat_members: [{}] })
-    await write(CUSTOMER, { text: 'З чужої групи' }, -5)
-    await write(CUSTOMER, { text: 'З групи команди' }, TEAM)
-    expect((await chat()).map(({ side, text }) => [side, text])).toEqual([
-      ['client', 'Добрий день'],
-      ['client', '[фото] Ось лого'],
-      ['team', 'Дякуємо'],
-    ])
-  })
-
-  it('saves a repeated update once and does not mark it as waiting again', async () => {
-    const { id } = await addClient()
-    const message = { message_id: 5, text: 'Привіт' }
-    await write(CUSTOMER, message)
-    await markAnswered.handler(as('editor', id))
-    await write(CUSTOMER, message)
-    expect(await chat()).toHaveLength(1)
-    expect((await readClient(id)).waitingSince).toBeNull()
-  })
-
-  it('answers from the CRM', async () => {
-    const { id } = await addClient()
-    await write(CUSTOMER, { text: 'Коли буде пост?' })
-
-    expect((await replyToClient.handler(as('editor', id, { text: ' ' }))).status).toBe(400)
-    broken = [GROUP]
-    expect((await replyToClient.handler(as('editor', id, { text: 'Завтра' }))).status).toBe(502)
-    expect((await readClient(id)).waitingSince).toBeTruthy()
-
-    broken = []
-    expect((await replyToClient.handler(as('editor', id, { text: 'Завтра' }))).status).toBe(200)
-    expect(sentTo(GROUP).at(-1)?.body.text).toBe('Завтра\n\nМарта')
-    expect((await readClient(id)).waitingSince).toBeNull()
-    expect((await chat()).at(-1)).toMatchObject({ side: 'bot', text: 'Завтра\n\nМарта' })
   })
 
   it('turns a chat message into a task', async () => {
@@ -270,14 +252,8 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('CRM', () => {
   })
 
   it('tells the team in the morning what to do', async () => {
-    const run = async () =>
-      (
-        await summaryCron.handler({
-          payload,
-          headers: new Headers({ authorization: 'Bearer cron' }),
-        } as PayloadRequest)
-      ).json()
-    expect(await run()).toEqual({ sent: false })
+    const run = runMorning
+    expect(await run()).toEqual({ sent: false, reminded: 0 })
 
     const client = await addClient()
     const dueDate = new Date(Date.now() - 2 * 86400000).toISOString()
@@ -290,18 +266,111 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('CRM', () => {
     await add('Зняти відео', { dueDate })
     await add('Потім', { dueDate: later })
     await add('Зроблено', { dueDate, status: 'done' })
-    await write(CUSTOMER, { text: 'Є питання' })
-
-    expect(await run()).toEqual({ sent: true })
+    expect(await run()).toEqual({ sent: true, reminded: 0 })
     const { text } = sentTo(TEAM).at(-1)!.body
     expect(text).toContain('Зняти відео · Кав’ярня · прострочено')
-    expect(text).toContain('Клієнти чекають на відповідь: 1')
     expect(text).not.toMatch(/Потім|Зроблено/)
   })
 
-  it('keeps strangers out of chats and messages', async () => {
+  it('sends each colleague only their own tasks', async () => {
+    const olena = await addMember('Олена')
+    const petro = await addMember('Петро')
+    const code = await link(olena, 501)
+    await link(petro, 502)
+    await write(CUSTOMER, { text: `/start ${code}`, chat: { id: 503, type: 'private' } })
+    expect(sentTo(503).at(-1)?.body.text).toContain('вже не діє')
+
+    calls = []
+    const dueDate = new Date().toISOString()
+    const add = (title: string, data: object) =>
+      payload.create({ collection: 'tasks', data: { title, status: 'todo', dueDate, ...data } })
+    const mine = await add('Сторіс', { assignee: olena })
+    await add('Нічия', {})
+    await vi.waitFor(() => expect(sentTo(501)).toHaveLength(1))
+    expect(sentTo(501)[0].body.text).toContain('Нова задача для вас')
+
+    calls = []
+    expect((await runMorning()).reminded).toBe(1)
+    expect(sentTo(501)[0].body.text).toContain('Сторіс')
+    expect(sentTo(501)[0].body.text).not.toContain('Нічия')
+    expect(sentTo(502)).toHaveLength(0)
+
+    const press = (chat: number) =>
+      update({
+        callback_query: {
+          id: 'q',
+          data: `task:done:${mine.id}`,
+          from: COLLEAGUE,
+          message: { message_id: 1, chat: { id: chat } },
+        },
+      })
+    const status = async () => (await payload.findByID({ collection: 'tasks', id: mine.id })).status
+    await press(502)
+    await press(503)
+    expect(await status()).toBe('todo')
+    await press(501)
+    expect(await status()).toBe('done')
+  })
+
+  it('never shows a colleague’s chat or link code', async () => {
+    const id = await addMember('Олена')
+    await link(id, 501)
+    const editor = { id: 1, role: 'admin', collection: 'users' } as never
+    const seen = await payload.findByID({
+      collection: 'team',
+      id,
+      user: editor,
+      overrideAccess: false,
+    })
+    expect(seen.telegramLinked).toBe(true)
+    expect(JSON.stringify(seen)).not.toContain('501')
+    expect(JSON.stringify(await payload.findByID({ collection: 'team', id }))).not.toContain('501')
+    expect((await createTeamLink.handler(as('editor', id))).status).toBe(401)
+  })
+
+  it('adds a weekly content plan task once, on the chosen day', async () => {
+    const manager = await addMember('Олена')
+    vi.useFakeTimers({ toFake: ['Date'] })
+    await addClient({ planDay: '5', manager })
+    await addClient({ name: 'Пауза', telegramChatId: null, planDay: '5', status: 'paused' })
+
+    for (const day of ['2027-01-07', '2027-01-08', '2027-01-08', '2027-01-09', '2027-01-15']) {
+      vi.setSystemTime(new Date(`${day}T07:00:00Z`))
+      await runMorning()
+    }
+    const plans = await tasks()
+    expect(plans.map(({ title }) => title)).toEqual([
+      'Контент-план на 11.01–17.01',
+      'Контент-план на 18.01–24.01',
+    ])
+    expect(plans[0].assignee).toMatchObject({ id: manager })
+  })
+
+  it('repeats salaries and needs an employee for them', async () => {
+    const employee = await addMember('Олена')
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2027-01-31T13:00:00Z'))
+    const salary = {
+      title: 'Зарплата',
+      kind: 'salary',
+      amount: 20000,
+      dueDate: '2027-01-31',
+      repeat: true,
+      status: 'paid',
+    } as const
+    await expect(payload.create({ collection: 'expenses', data: salary })).rejects.toThrow()
+    await payload.create({ collection: 'expenses', data: { ...salary, employee } })
+
+    expect(await repeatMonthly(payload, 'expenses')).toBe(1)
+    expect(await repeatMonthly(payload, 'expenses')).toBe(0)
+    const { docs } = await payload.find({ collection: 'expenses', sort: 'dueDate', depth: 0 })
+    expect(docs[1]).toMatchObject({ kind: 'salary', employee, amount: 20000, status: 'unpaid' })
+    expect(kyivDay(docs[1].dueDate)).toBe('2027-02-28')
+    expect(calls).toHaveLength(0)
+  })
+
+  it('keeps strangers out of tasks and messages, and editors out of money', async () => {
     const access = { overrideAccess: false } as const
-    await expect(payload.find({ collection: 'chat-messages', ...access })).rejects.toThrow()
     await expect(payload.find({ collection: 'tasks', ...access })).rejects.toThrow()
     const editor = { id: 1, role: 'editor', collection: 'users' } as never
     await expect(

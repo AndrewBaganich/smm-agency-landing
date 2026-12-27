@@ -25,14 +25,7 @@ export const todaySummary = async (payload: Payload) => {
   const late = (date?: string | null) => date && kyivDay(date) < today && 'прострочено'
   const join = (...parts: unknown[]) => parts.filter(Boolean).join(' · ')
 
-  const [waiting, fresh, steps, tasks, payments] = await Promise.all([
-    payload.find({
-      collection: 'clients',
-      where: { waitingSince: { exists: true } },
-      sort: 'waitingSince',
-      depth: 1,
-      limit: LIMIT,
-    }),
+  const [fresh, steps, tasks, payments] = await Promise.all([
     payload.find({
       collection: 'inquiries',
       where: { status: { equals: 'new' } },
@@ -62,13 +55,6 @@ export const todaySummary = async (payload: Payload) => {
   ])
 
   const lines = [
-    ...section(
-      'Клієнти чекають на відповідь',
-      waiting.docs.map(({ name, manager, waitingSince }) =>
-        join(name, (manager as Team)?.name, `з ${formatDay(kyivDay(waitingSince!))}`),
-      ),
-      waiting.totalDocs,
-    ),
     ...section(
       'Нові заявки без відповіді',
       fresh.docs.map(({ id, name, phone, contact }) => join(`№${id} ${name}`, phone || contact)),
