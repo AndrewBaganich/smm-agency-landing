@@ -254,7 +254,7 @@ The CRM part of the admin starts with an overview. Chats with clients stay in Te
 - **Weekly content plan:** choose a day on the client's page. Every week on that day, the client's specialist gets the task to plan the next week.
 - **Morning summary:** at 07:00 UTC the team group gets new inquiries, next steps, tasks and client payments that are due. `/today` shows it at any time.
 - **Sales pipeline:** above the list of inquiries. Those from Instagram, calls or referrals are added by hand. "Зробити клієнтом" turns one into a client.
-- **Expenses and payroll:** salaries for each employee, taxes and other costs, repeated monthly if needed. Only admins see them, and the bot never mentions them.
+- **Expenses and payroll:** salaries for each employee, taxes, props for shoots and other costs, repeated monthly if needed. Only admins see them, and the bot never mentions them.
 - **Messages to clients:** one text to chosen or all active clients. Each message can be sent once.
 
 ### Docker

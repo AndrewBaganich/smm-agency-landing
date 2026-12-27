@@ -526,7 +526,7 @@ export interface Message {
 export interface Expense {
   id: number;
   title: string;
-  kind: 'salary' | 'tax' | 'ads' | 'tools' | 'other';
+  kind: 'salary' | 'tax' | 'ads' | 'props' | 'tools' | 'other';
   employee?: (number | null) | Team;
   amount: number;
   dueDate: string;

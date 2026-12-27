@@ -295,12 +295,15 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('CRM', () => {
     } as const
     await expect(payload.create({ collection: 'expenses', data: salary })).rejects.toThrow()
     await payload.create({ collection: 'expenses', data: { ...salary, employee } })
+    const props = { ...salary, title: 'Тканина для фону', kind: 'props', repeat: false } as const
+    await payload.create({ collection: 'expenses', data: props })
 
     expect(await repeatMonthly(payload, 'expenses')).toBe(1)
     expect(await repeatMonthly(payload, 'expenses')).toBe(0)
     const { docs } = await payload.find({ collection: 'expenses', sort: 'dueDate', depth: 0 })
-    expect(docs[1]).toMatchObject({ kind: 'salary', employee, amount: 20000, status: 'unpaid' })
-    expect(kyivDay(docs[1].dueDate)).toBe('2027-02-28')
+    expect(docs).toHaveLength(3)
+    expect(docs[2]).toMatchObject({ kind: 'salary', employee, amount: 20000, status: 'unpaid' })
+    expect(kyivDay(docs[2].dueDate)).toBe('2027-02-28')
     expect(calls).toHaveLength(0)
   })
 

@@ -7,7 +7,7 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   CREATE TYPE "public"."enum_tasks_status" AS ENUM('todo', 'doing', 'review', 'approved', 'done');
   CREATE TYPE "public"."enum_shoots_status" AS ENUM('planned', 'done', 'cancelled');
   CREATE TYPE "public"."enum_messages_status" AS ENUM('draft', 'sent');
-  CREATE TYPE "public"."enum_expenses_kind" AS ENUM('salary', 'tax', 'ads', 'tools', 'other');
+  CREATE TYPE "public"."enum_expenses_kind" AS ENUM('salary', 'tax', 'ads', 'props', 'tools', 'other');
   CREATE TYPE "public"."enum_expenses_status" AS ENUM('unpaid', 'paid', 'cancelled');
   ALTER TYPE "public"."enum_users_role" ADD VALUE 'specialist';
   ALTER TYPE "public"."enum_users_role" ADD VALUE 'manager';
