@@ -5,6 +5,7 @@ import React from 'react'
 import type { Payment } from '@/payload-types'
 
 import { addDays, dayToISO, formatDay, kyivDay } from '@/payments/dates'
+import { partnerShare } from '@/payments/share'
 import { officeSession } from '@/specialists/session'
 import { ActionButton } from '@/specialists/ui/ActionButton'
 import { Empty } from '@/specialists/ui/Empty'
@@ -15,6 +16,7 @@ const money = (amount: number) => `${amount.toLocaleString('uk-UA')} грн`
 const Details = ({ payment }: { payment: Payment }) => {
   const day = kyivDay(payment.dueDate)
   const paid = payment.status === 'paid'
+  const share = partnerShare(payment)
   const late = !paid && day < kyivDay()
 
   return (
@@ -25,6 +27,11 @@ const Details = ({ payment }: { payment: Payment }) => {
         <span className={`chip${late ? ' late' : paid ? ' ok' : ''}`}>
           {paid ? 'Оплачено' : `${late ? 'Прострочено' : 'До'} ${formatDay(day)}`}
         </span>
+        {share > 0 && typeof payment.partner === 'object' && (
+          <span className="chip active">
+            {payment.partner?.name}: {money(share)}
+          </span>
+        )}
       </div>
     </div>
   )

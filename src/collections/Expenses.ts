@@ -9,9 +9,14 @@ const KINDS = {
   tax: 'Податки',
   ads: 'Реклама',
   props: 'Реквізит',
+  travel: 'Дорога',
+  share: 'Частка виконавця',
   tools: 'Сервіси та програми',
   other: 'Інше',
 }
+
+/** Money that one person receives. */
+const forPerson = (kind?: string) => kind === 'salary' || kind === 'share'
 
 /** Payroll, taxes and other costs. Only admins see them, and the bot never mentions them. */
 export const Expenses: CollectionConfig = {
@@ -41,9 +46,9 @@ export const Expenses: CollectionConfig = {
       label: 'Працівник',
       type: 'relationship',
       relationTo: 'team',
-      admin: { condition: (data) => data?.kind === 'salary' },
+      admin: { condition: (data) => forPerson(data?.kind) },
       validate: (value: unknown, { data }: { data: { kind?: string } }) =>
-        data?.kind !== 'salary' || Boolean(value) || 'Виберіть працівника',
+        !forPerson(data?.kind) || Boolean(value) || 'Виберіть працівника',
     },
     { name: 'amount', label: 'Сума, грн', type: 'number', min: 0, required: true },
     {
@@ -53,6 +58,13 @@ export const Expenses: CollectionConfig = {
       required: true,
       index: true,
       admin: { date: { pickerAppearance: 'dayOnly', displayFormat: 'dd.MM.yyyy' } },
+    },
+    {
+      name: 'client',
+      label: 'Клієнт',
+      type: 'relationship',
+      relationTo: 'clients',
+      admin: { description: 'Якщо витрата стосується одного клієнта.' },
     },
     { name: 'notes', label: 'Нотатки', type: 'textarea' },
     {
@@ -85,6 +97,14 @@ export const Expenses: CollectionConfig = {
         readOnly: true,
         condition: (data) => data?.status === 'paid',
       },
+    },
+    // The client's payment that this share comes from
+    {
+      name: 'payment',
+      type: 'relationship',
+      relationTo: 'payments',
+      unique: true,
+      admin: { hidden: true },
     },
     { name: 'repeatDay', type: 'number', admin: { hidden: true } },
     { name: 'repeatedAt', type: 'date', admin: { hidden: true } },

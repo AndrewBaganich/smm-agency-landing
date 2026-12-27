@@ -4,6 +4,7 @@ import { admin } from '../access/admin'
 import { isOffice, office } from '../access/authenticated'
 import { paymentsPreviewCron, paymentsSendCron } from '../payments/cron'
 import { keepDates } from '../payments/monthly'
+import { deleteShare, SHARE_TYPES, syncShare, validateShare } from '../payments/share'
 import { sendTest } from '../payments/test'
 import { PAYMENT_STATUSES, toOptions } from '../payments/statuses'
 
@@ -21,7 +22,9 @@ export const Payments: CollectionConfig = {
   endpoints: [paymentsPreviewCron, paymentsSendCron, sendTest],
   hooks: {
     beforeChange: [keepDates],
+    afterChange: [syncShare],
     beforeDelete: [
+      deleteShare,
       async ({ id, req }) => {
         await req.payload.delete({
           collection: 'reminders',
@@ -47,6 +50,34 @@ export const Payments: CollectionConfig = {
       admin: { description: 'Клієнт побачить цю назву в нагадуванні.' },
     },
     { name: 'amount', label: 'Сума, грн', type: 'number', min: 0 },
+    {
+      type: 'collapsible',
+      label: 'Поділ із виконавцем, наприклад із фотографом',
+      admin: {
+        initCollapsed: true,
+        description:
+          'Коли клієнт оплатить, частка виконавця з’явиться у витратах. Клієнт цього не бачить.',
+      },
+      fields: [
+        { name: 'partner', label: 'Виконавець', type: 'relationship', relationTo: 'team' },
+        {
+          name: 'shareType',
+          label: 'Як рахувати частку',
+          type: 'select',
+          defaultValue: 'percent',
+          options: toOptions(SHARE_TYPES),
+          admin: { condition: (data) => Boolean(data?.partner) },
+        },
+        {
+          name: 'shareValue',
+          label: 'Частка виконавця (% або грн)',
+          type: 'number',
+          min: 0,
+          admin: { condition: (data) => Boolean(data?.partner) },
+          validate: validateShare,
+        },
+      ],
+    },
     {
       name: 'dueDate',
       label: 'Оплатити до',

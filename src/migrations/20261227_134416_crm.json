@@ -1289,6 +1289,26 @@
           "primaryKey": false,
           "notNull": false
         },
+        "partner_id": {
+          "name": "partner_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "share_type": {
+          "name": "share_type",
+          "type": "enum_payments_share_type",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "'percent'"
+        },
+        "share_value": {
+          "name": "share_value",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false
+        },
         "due_date": {
           "name": "due_date",
           "type": "timestamp(3) with time zone",
@@ -1349,6 +1369,21 @@
           "columns": [
             {
               "expression": "client_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "payments_partner_idx": {
+          "name": "payments_partner_idx",
+          "columns": [
+            {
+              "expression": "partner_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -1433,6 +1468,19 @@
           ],
           "onDelete": "set null",
           "onUpdate": "no action"
+        },
+        "payments_partner_id_team_id_fk": {
+          "name": "payments_partner_id_team_id_fk",
+          "tableFrom": "payments",
+          "tableTo": "team",
+          "columnsFrom": [
+            "partner_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -1482,6 +1530,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "client_id": {
+          "name": "client_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
         "notes": {
           "name": "notes",
           "type": "varchar",
@@ -1506,6 +1560,12 @@
         "paid_at": {
           "name": "paid_at",
           "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "payment_id": {
+          "name": "payment_id",
+          "type": "integer",
           "primaryKey": false,
           "notNull": false
         },
@@ -1582,6 +1642,21 @@
           "method": "btree",
           "with": {}
         },
+        "expenses_client_idx": {
+          "name": "expenses_client_idx",
+          "columns": [
+            {
+              "expression": "client_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "expenses_status_idx": {
           "name": "expenses_status_idx",
           "columns": [
@@ -1593,6 +1668,21 @@
             }
           ],
           "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "expenses_payment_idx": {
+          "name": "expenses_payment_idx",
+          "columns": [
+            {
+              "expression": "payment_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -1635,6 +1725,32 @@
           "tableTo": "team",
           "columnsFrom": [
             "employee_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "expenses_client_id_clients_id_fk": {
+          "name": "expenses_client_id_clients_id_fk",
+          "tableFrom": "expenses",
+          "tableTo": "clients",
+          "columnsFrom": [
+            "client_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "expenses_payment_id_payments_id_fk": {
+          "name": "expenses_payment_id_payments_id_fk",
+          "tableFrom": "expenses",
+          "tableTo": "payments",
+          "columnsFrom": [
+            "payment_id"
           ],
           "columnsTo": [
             "id"
@@ -13669,6 +13785,14 @@
         "sent"
       ]
     },
+    "public.enum_payments_share_type": {
+      "name": "enum_payments_share_type",
+      "schema": "public",
+      "values": [
+        "percent",
+        "fixed"
+      ]
+    },
     "public.enum_payments_status": {
       "name": "enum_payments_status",
       "schema": "public",
@@ -13686,6 +13810,8 @@
         "tax",
         "ads",
         "props",
+        "travel",
+        "share",
         "tools",
         "other"
       ]
@@ -14015,6 +14141,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "bf5ab10e-2c9c-4d5f-b568-09809959537f",
+  "id": "2862a996-a610-4006-844d-d2199c4ff1b8",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

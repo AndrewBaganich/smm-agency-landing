@@ -59,14 +59,17 @@ export const repeatMonthly = async (payload: Payload, collection: 'expenses' | '
       status: 'unpaid' as const,
     }
     try {
-      if ('client' in doc) {
-        const { client, service } = doc
-        await payload.create({ collection: 'payments', data: { ...shared, client, service } })
+      if ('service' in doc) {
+        const { client, service, partner, shareType, shareValue } = doc
+        await payload.create({
+          collection: 'payments',
+          data: { ...shared, client, service, partner, shareType, shareValue },
+        })
       } else {
-        const { title, kind, employee } = doc
+        const { title, kind, employee, client } = doc
         await payload.create({
           collection: 'expenses',
-          data: { ...shared, amount: doc.amount, title, kind, employee },
+          data: { ...shared, amount: doc.amount, title, kind, employee, client },
         })
       }
       created++

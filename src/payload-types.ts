@@ -488,6 +488,9 @@ export interface Payment {
    */
   service: string;
   amount?: number | null;
+  partner?: (number | null) | Team;
+  shareType?: ('percent' | 'fixed') | null;
+  shareValue?: number | null;
   dueDate: string;
   status: 'unpaid' | 'paid' | 'cancelled';
   /**
@@ -526,10 +529,14 @@ export interface Message {
 export interface Expense {
   id: number;
   title: string;
-  kind: 'salary' | 'tax' | 'ads' | 'props' | 'tools' | 'other';
+  kind: 'salary' | 'tax' | 'ads' | 'props' | 'travel' | 'share' | 'tools' | 'other';
   employee?: (number | null) | Team;
   amount: number;
   dueDate: string;
+  /**
+   * Якщо витрата стосується одного клієнта.
+   */
+  client?: (number | null) | Client;
   notes?: string | null;
   status: 'unpaid' | 'paid' | 'cancelled';
   /**
@@ -537,6 +544,7 @@ export interface Expense {
    */
   repeat?: boolean | null;
   paidAt?: string | null;
+  payment?: (number | null) | Payment;
   repeatDay?: number | null;
   repeatedAt?: string | null;
   updatedAt: string;
@@ -1603,6 +1611,9 @@ export interface PaymentsSelect<T extends boolean = true> {
   client?: T;
   service?: T;
   amount?: T;
+  partner?: T;
+  shareType?: T;
+  shareValue?: T;
   dueDate?: T;
   status?: T;
   repeat?: T;
@@ -1622,10 +1633,12 @@ export interface ExpensesSelect<T extends boolean = true> {
   employee?: T;
   amount?: T;
   dueDate?: T;
+  client?: T;
   notes?: T;
   status?: T;
   repeat?: T;
   paidAt?: T;
+  payment?: T;
   repeatDay?: T;
   repeatedAt?: T;
   updatedAt?: T;

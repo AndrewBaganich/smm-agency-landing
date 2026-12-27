@@ -307,6 +307,63 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('CRM', () => {
     expect(calls).toHaveLength(0)
   })
 
+  it('gives the photographer their share once the client has paid', async () => {
+    const partner = await addMember('Ігор')
+    const client = (await addClient()).id
+    const add = (data: object) =>
+      payload.create({
+        collection: 'payments',
+        data: {
+          client,
+          service: 'Додаткова зйомка',
+          amount: 4999,
+          dueDate: new Date().toISOString(),
+          status: 'unpaid',
+          partner,
+          ...data,
+        },
+      })
+    const payouts = async () =>
+      (await payload.find({ collection: 'expenses', sort: 'id', depth: 0 })).docs
+    const set = (id: number, data: object) => payload.update({ collection: 'payments', id, data })
+
+    await expect(add({ shareType: 'percent' })).rejects.toThrow()
+    await expect(add({ shareType: 'percent', shareValue: 101 })).rejects.toThrow()
+    await expect(add({ shareType: 'fixed', shareValue: 5000 })).rejects.toThrow()
+
+    const { id } = await add({ shareType: 'percent', shareValue: 50 })
+    expect(await payouts()).toHaveLength(0)
+    await set(id, { status: 'paid' })
+    expect(await payouts()).toMatchObject([
+      { kind: 'share', employee: partner, client, amount: 2499.5, status: 'unpaid' },
+    ])
+
+    // A mistake can be corrected until the money is handed over
+    await set(id, { shareType: 'fixed', shareValue: 3000 })
+    expect((await payouts()).map(({ amount }) => amount)).toEqual([3000])
+    await set(id, { status: 'unpaid' })
+    expect(await payouts()).toHaveLength(0)
+
+    await set(id, { status: 'paid' })
+    await payload.update({
+      collection: 'expenses',
+      id: (await payouts())[0].id,
+      data: { status: 'paid' },
+    })
+    await set(id, { status: 'unpaid' })
+    await set(id, { status: 'paid' })
+    expect(await payouts()).toMatchObject([{ amount: 3000, status: 'paid' }])
+
+    await add({ partner: null, status: 'paid' })
+    expect(await payouts()).toHaveLength(1)
+
+    // Next month's copy keeps the same split
+    await add({ shareType: 'percent', shareValue: 40, repeat: true })
+    await repeatMonthly(payload, 'payments')
+    const { docs } = await payload.find({ collection: 'payments', sort: '-dueDate', depth: 0 })
+    expect(docs[0]).toMatchObject({ partner, shareType: 'percent', shareValue: 40 })
+  })
+
   it('keeps strangers out of tasks and messages, and editors out of money', async () => {
     const access = { overrideAccess: false } as const
     await expect(payload.find({ collection: 'tasks', ...access })).rejects.toThrow()
