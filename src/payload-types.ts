@@ -76,6 +76,9 @@ export interface Config {
     projects: Project;
     team: Team;
     inquiries: Inquiry;
+    clients: Client;
+    payments: Payment;
+    reminders: Reminder;
     redirects: Redirect;
     forms: Form;
     'form-submissions': FormSubmission;
@@ -102,6 +105,9 @@ export interface Config {
     projects: ProjectsSelect<false> | ProjectsSelect<true>;
     team: TeamSelect<false> | TeamSelect<true>;
     inquiries: InquiriesSelect<false> | InquiriesSelect<true>;
+    clients: ClientsSelect<false> | ClientsSelect<true>;
+    payments: PaymentsSelect<false> | PaymentsSelect<true>;
+    reminders: RemindersSelect<false> | RemindersSelect<true>;
     redirects: RedirectsSelect<false> | RedirectsSelect<true>;
     forms: FormsSelect<false> | FormsSelect<true>;
     'form-submissions': FormSubmissionsSelect<false> | FormSubmissionsSelect<true>;
@@ -942,6 +948,76 @@ export interface Inquiry {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "clients".
+ */
+export interface Client {
+  id: number;
+  name: string;
+  contact?: string | null;
+  phone?: string | null;
+  manager?: (number | null) | Team;
+  inquiry?: (number | null) | Inquiry;
+  notes?: string | null;
+  /**
+   * Нагадування надходять лише активним клієнтам.
+   */
+  status: 'active' | 'paused' | 'finished';
+  /**
+   * Суму побачать усі учасники групи клієнта та групи команди.
+   */
+  showAmount?: boolean | null;
+  telegramChatTitle?: string | null;
+  telegramChatId?: string | null;
+  linkCode?: string | null;
+  linkExpiresAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "payments".
+ */
+export interface Payment {
+  id: number;
+  client: number | Client;
+  /**
+   * Клієнт побачить цю назву в нагадуванні.
+   */
+  service: string;
+  amount?: number | null;
+  dueDate: string;
+  status: 'unpaid' | 'paid' | 'cancelled';
+  /**
+   * Наступний платіж створиться сам у день оплати. Щоб зупинити, зніміть позначку в останньому платежі.
+   */
+  repeat?: boolean | null;
+  paidAt?: string | null;
+  repeatDay?: number | null;
+  repeatedAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "reminders".
+ */
+export interface Reminder {
+  id: number;
+  payment: number | Payment;
+  sendOn: string;
+  daysAfterDue: number;
+  status: 'planned' | 'sending' | 'sent' | 'skipped' | 'cancelled' | 'failed';
+  decidedBy?: string | null;
+  sentAt?: string | null;
+  error?: string | null;
+  previewMessageId?: string | null;
+  previewChatId?: string | null;
+  previewClaimedAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "redirects".
  */
 export interface Redirect {
@@ -1165,6 +1241,18 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'inquiries';
         value: number | Inquiry;
+      } | null)
+    | ({
+        relationTo: 'clients';
+        value: number | Client;
+      } | null)
+    | ({
+        relationTo: 'payments';
+        value: number | Payment;
+      } | null)
+    | ({
+        relationTo: 'reminders';
+        value: number | Reminder;
       } | null)
     | ({
         relationTo: 'redirects';
@@ -1648,6 +1736,61 @@ export interface InquiriesSelect<T extends boolean = true> {
   alertClaimedAt?: T;
   remindedAt?: T;
   ipHash?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "clients_select".
+ */
+export interface ClientsSelect<T extends boolean = true> {
+  name?: T;
+  contact?: T;
+  phone?: T;
+  manager?: T;
+  inquiry?: T;
+  notes?: T;
+  status?: T;
+  showAmount?: T;
+  telegramChatTitle?: T;
+  telegramChatId?: T;
+  linkCode?: T;
+  linkExpiresAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "payments_select".
+ */
+export interface PaymentsSelect<T extends boolean = true> {
+  client?: T;
+  service?: T;
+  amount?: T;
+  dueDate?: T;
+  status?: T;
+  repeat?: T;
+  paidAt?: T;
+  repeatDay?: T;
+  repeatedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "reminders_select".
+ */
+export interface RemindersSelect<T extends boolean = true> {
+  payment?: T;
+  sendOn?: T;
+  daysAfterDue?: T;
+  status?: T;
+  decidedBy?: T;
+  sentAt?: T;
+  error?: T;
+  previewMessageId?: T;
+  previewChatId?: T;
+  previewClaimedAt?: T;
   updatedAt?: T;
   createdAt?: T;
 }

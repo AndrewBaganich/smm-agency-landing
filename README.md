@@ -224,6 +224,20 @@ The contact form saves each request in Admin → Заявки and then announces
 
 A failed alert is retried when the next inquiry arrives and by the daily job in `vercel.json`. The same job reminds the group about inquiries nobody has taken for 24 hours. Vercel's Hobby plan allows one run a day; on Pro, `*/10 * * * *` makes both quicker.
 
+### Clients, payments and reminders
+
+Admin → Клієнти holds the clients, and Admin → Платежі what each one has to pay and by when. Only admins see payments.
+
+1. After a release with a new version of the bot, open `/api/telegram/setup` once as an admin, so that Telegram sends the new kinds of updates.
+2. Open a client, press "Підключити групу", open the link in Telegram and pick the group with that client. The link works once, for 7 days. The bot confirms in the team group.
+3. Add a payment. "Повторювати щомісяця" creates next month's payment on the payment date.
+
+Clients are reminded 3 days before the date, on the date and 3 days after. The day before each reminder, at 13:00 UTC, the team group sees its exact text with "Оплачено" and "Пропустити" buttons. At 07:00 UTC it goes to the client's group, unless someone pressed a button, or the payment or client changed. A reminder that the team was not shown is never sent, and a failed one is reported in the team group instead of being repeated. Admin → Нагадування keeps the history.
+
+Amounts stay out of Telegram unless "Показувати суму в Telegram" is on for the client.
+
+In the team group, `/requests` lists open inquiries and `/payments` lists unpaid payments up to 14 days ahead.
+
 ### Docker
 
 Alternatively, you can use [Docker](https://www.docker.com) to spin up this template locally. To do so, follow these steps:

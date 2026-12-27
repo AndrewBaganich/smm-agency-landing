@@ -5,13 +5,12 @@ import { sql } from '@payloadcms/db-postgres'
 import type { Inquiry } from '@/payload-types'
 
 import { callTelegram, escapeHTML, TelegramError } from '@/telegram/api'
+import { sendToTeam, telegramReady } from '@/telegram/team'
 import { getServerSideURL } from '@/utilities/getURL'
 import { INQUIRY_STATUSES } from './statuses'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 const BATCH = 20
-
-type SentMessage = { message_id: number; chat: { id: number } }
 
 const formatDate = (date: string) =>
   new Date(date).toLocaleString('uk-UA', {
@@ -53,24 +52,6 @@ const content = (inquiry: Inquiry) => ({
   link_preview_options: { is_disabled: true },
   reply_markup: buttons(inquiry),
 })
-
-const sendToTeam = async (payload: Payload, body: Record<string, unknown>) => {
-  const chatId = process.env.TELEGRAM_TEAM_CHAT_ID
-
-  try {
-    return await callTelegram<SentMessage>('sendMessage', { chat_id: chatId, ...body })
-  } catch (err) {
-    if (!(err instanceof TelegramError) || !err.migratedTo) throw err
-
-    payload.logger.warn(
-      `Telegram changed the team group: set TELEGRAM_TEAM_CHAT_ID to ${err.migratedTo}`,
-    )
-    return callTelegram<SentMessage>('sendMessage', { chat_id: err.migratedTo, ...body })
-  }
-}
-
-export const telegramReady = () =>
-  Boolean(process.env.TELEGRAM_BOT_TOKEN && process.env.TELEGRAM_TEAM_CHAT_ID)
 
 /** Reserves an inquiry for two minutes, so that two runs at once cannot send it twice. */
 const claim = async (payload: Payload, id: number) => {

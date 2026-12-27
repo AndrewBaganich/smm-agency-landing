@@ -1,12 +1,16 @@
 import type { Endpoint, Payload } from 'payload'
 
 import { isAdmin } from '@/access/admin'
+import { type Chat, linkGroup, moveGroup, warnAboutRemoval } from '@/clients/groups'
+import { pressReminderButton } from '@/payments/reminders'
 import { getServerSideURL } from '@/utilities/getURL'
 import { callTelegram, isTelegramRequest, webhookSecret } from './api'
+import { answerCommand, TEAM_COMMANDS } from './commands'
+import { isTeamChat } from './team'
 
-type Chat = { id: number }
 type Update = {
-  message?: { chat: Chat; text?: string }
+  message?: { chat: Chat; text?: string; migrate_to_chat_id?: number }
+  my_chat_member?: { chat: Chat; new_chat_member: { status: string } }
   callback_query?: {
     id: string
     data?: string
@@ -15,8 +19,16 @@ type Update = {
   }
 }
 
-/** "Take" and "Close" buttons under an inquiry. Returns the note shown to whoever pressed one. */
+/** Buttons under an inquiry or a reminder preview. Returns the note shown to whoever pressed one. */
 const pressButton = async (payload: Payload, query: NonNullable<Update['callback_query']>) => {
+  const person = [query.from.first_name, query.from.last_name].filter(Boolean).join(' ')
+
+  const reminder = query.data?.match(/^reminder:(paid|skip):(\d+)$/)
+  if (reminder && query.message) {
+    const action = reminder[1] as 'paid' | 'skip'
+    return pressReminderButton(payload, action, Number(reminder[2]), person, query.message)
+  }
+
   const [, action, id] = query.data?.match(/^inquiry:(take|close):(\d+)$/) || []
   if (!id || !query.message) return 'Невідома дія'
 
@@ -32,8 +44,6 @@ const pressButton = async (payload: Payload, query: NonNullable<Update['callback
   })
   const inquiry = docs[0]
   if (!inquiry) return 'Заявку не знайдено'
-
-  const person = [query.from.first_name, query.from.last_name].filter(Boolean).join(' ')
 
   if (inquiry.status === 'closed') return 'Заявку вже закрито'
   if (action === 'take' && inquiry.status !== 'new') {
@@ -52,6 +62,20 @@ const pressButton = async (payload: Payload, query: NonNullable<Update['callback
   return action === 'take' ? 'Заявка ваша' : 'Заявку закрито'
 }
 
+const readMessage = async (payload: Payload, message: NonNullable<Update['message']>) => {
+  const { chat, text = '', migrate_to_chat_id: newId } = message
+  if (newId) return moveGroup(payload, chat.id, newId)
+
+  const code = text.match(/^\/start(?:@\w+)? ([\w-]+)$/)?.[1]
+  if (code) return linkGroup(payload, code, chat)
+
+  const answer = /^\/chatid(@\w+)?$/.test(text)
+    ? `ID цього чату: ${chat.id}`
+    : // Inquiries and payments must never show up in a client's group
+      isTeamChat(chat.id) && (await answerCommand(payload, text))
+  if (answer) await callTelegram('sendMessage', { chat_id: chat.id, text: answer })
+}
+
 /** POST /api/telegram/webhook: updates from Telegram. */
 const webhook: Endpoint = {
   path: '/telegram/webhook',
@@ -61,17 +85,20 @@ const webhook: Endpoint = {
       return Response.json({ error: 'unauthorized' }, { status: 401 })
     }
 
-    const { message, callback_query: query } = (await req.json?.()) as Update
+    const {
+      message,
+      my_chat_member: membership,
+      callback_query: query,
+    } = (await req.json?.()) as Update
 
     try {
       if (query) {
         const text = await pressButton(req.payload, query)
         await callTelegram('answerCallbackQuery', { callback_query_id: query.id, text })
-      } else if (message && /^\/chatid(@\w+)?$/.test(message.text || '')) {
-        await callTelegram('sendMessage', {
-          chat_id: message.chat.id,
-          text: `ID цього чату: ${message.chat.id}`,
-        })
+      } else if (message) {
+        await readMessage(req.payload, message)
+      } else if (membership && /^(left|kicked)$/.test(membership.new_chat_member.status)) {
+        await warnAboutRemoval(req.payload, membership.chat)
       }
     } catch (err) {
       // An error status would make Telegram send the same update again and again
@@ -96,7 +123,7 @@ const setup: Endpoint = {
       await callTelegram('setWebhook', {
         url,
         secret_token: webhookSecret(),
-        allowed_updates: ['message', 'callback_query'],
+        allowed_updates: ['message', 'callback_query', 'my_chat_member'],
       })
 
       const chatId = process.env.TELEGRAM_TEAM_CHAT_ID
@@ -106,6 +133,13 @@ const setup: Endpoint = {
             (err: Error) => err.message,
           )
         : `TELEGRAM_TEAM_CHAT_ID is not set: send /chatid@${bot.username} in the group to get it`
+
+      if (chatId) {
+        await callTelegram('setMyCommands', {
+          commands: TEAM_COMMANDS,
+          scope: { type: 'chat', chat_id: chatId },
+        }).catch((err) => req.payload.logger.warn({ err, msg: 'No command menu was set' }))
+      }
 
       return Response.json({ bot: `@${bot.username}`, webhook: url, group })
     } catch (err) {

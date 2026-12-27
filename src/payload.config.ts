@@ -18,6 +18,9 @@ import { Services } from './collections/Services'
 import { Projects } from './collections/Projects'
 import { Team } from './collections/Team'
 import { Inquiries } from './collections/Inquiries'
+import { Clients } from './collections/Clients'
+import { Payments } from './collections/Payments'
+import { Reminders } from './collections/Reminders'
 import { telegramEndpoints } from './telegram/endpoints'
 
 const filename = fileURLToPath(import.meta.url)
@@ -61,7 +64,20 @@ export default buildConfig({
       connectionString: process.env.DATABASE_URL || '',
     },
   }),
-  collections: [Pages, Posts, Media, Categories, Users, Services, Projects, Team, Inquiries],
+  collections: [
+    Pages,
+    Posts,
+    Media,
+    Categories,
+    Users,
+    Services,
+    Projects,
+    Team,
+    Inquiries,
+    Clients,
+    Payments,
+    Reminders,
+  ],
   endpoints: telegramEndpoints,
   cors: [getServerSideURL()].filter(Boolean),
   globals: [Header, Footer],

@@ -190,6 +190,25 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('Inquiries', () => {
     expect(await (await cron()).json()).toEqual({ sent: 0, reminded: 0 })
   })
 
+  it('lists open inquiries in the team group only', async () => {
+    await payload.create({
+      collection: 'inquiries',
+      data: { name: 'Марія', phone: '1234567', status: 'new' },
+    })
+    const ask = (chat: number) =>
+      webhook.handler(
+        request(
+          { message: { chat: { id: chat }, text: '/requests' } },
+          { 'x-telegram-bot-api-secret-token': webhookSecret() },
+        ),
+      )
+
+    await ask(-999)
+    expect(sent()).toHaveLength(0)
+    await ask(TEAM)
+    expect(sent()[0].body.text).toContain('Марія · 1234567 · Нова')
+  })
+
   it('refuses strangers', async () => {
     expect((await cron('wrong')).status).toBe(401)
     expect((await webhook.handler(request({}))).status).toBe(401)

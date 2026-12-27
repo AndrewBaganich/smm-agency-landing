@@ -1,5 +1,6 @@
 import type { Endpoint } from 'payload'
 
+import { isCronRequest } from '../utilities/cron'
 import { remindUnanswered, sendPendingAlerts } from './telegram'
 
 /** GET /api/inquiries/cron: called by Vercel Cron, see vercel.json. */
@@ -7,8 +8,7 @@ export const inquiriesCron: Endpoint = {
   path: '/cron',
   method: 'get',
   handler: async ({ headers, payload }) => {
-    const secret = process.env.CRON_SECRET
-    if (!secret || headers.get('authorization') !== `Bearer ${secret}`) {
+    if (!isCronRequest(headers)) {
       return Response.json({ error: 'unauthorized' }, { status: 401 })
     }
 
