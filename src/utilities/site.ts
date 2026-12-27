@@ -2,9 +2,6 @@ export const SITE_NAME = 'Kachkovska Agency'
 export const SITE_DESCRIPTION =
   'SMM-агенція: стратегія, контент, фото та відео. Створюємо контент, який продає.'
 
-/** Title of the form (Admin → Forms) that receives requests from the site. */
-export const CONTACT_FORM_TITLE = 'Заявка з сайту'
-
 export const INSTAGRAM_URL = 'https://www.instagram.com/kachkovska.agency/'
 
 /** Team groups on the home page; `values` are the specialties from Admin → Team. */

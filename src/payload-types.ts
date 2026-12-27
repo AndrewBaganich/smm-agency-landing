@@ -75,6 +75,7 @@ export interface Config {
     services: Service;
     projects: Project;
     team: Team;
+    inquiries: Inquiry;
     redirects: Redirect;
     forms: Form;
     'form-submissions': FormSubmission;
@@ -100,6 +101,7 @@ export interface Config {
     services: ServicesSelect<false> | ServicesSelect<true>;
     projects: ProjectsSelect<false> | ProjectsSelect<true>;
     team: TeamSelect<false> | TeamSelect<true>;
+    inquiries: InquiriesSelect<false> | InquiriesSelect<true>;
     redirects: RedirectsSelect<false> | RedirectsSelect<true>;
     forms: FormsSelect<false> | FormsSelect<true>;
     'form-submissions': FormSubmissionsSelect<false> | FormSubmissionsSelect<true>;
@@ -436,6 +438,7 @@ export interface Category {
 export interface User {
   id: number;
   name?: string | null;
+  role: 'admin' | 'editor';
   updatedAt: string;
   createdAt: string;
   email: string;
@@ -918,6 +921,27 @@ export interface Team {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "inquiries".
+ */
+export interface Inquiry {
+  id: number;
+  name: string;
+  phone: string;
+  message?: string | null;
+  status: 'new' | 'in-progress' | 'closed' | 'spam';
+  owner?: string | null;
+  source?: string | null;
+  alertError?: string | null;
+  telegramMessageId?: string | null;
+  telegramChatId?: string | null;
+  alertClaimedAt?: string | null;
+  remindedAt?: string | null;
+  ipHash?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "redirects".
  */
 export interface Redirect {
@@ -1137,6 +1161,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'team';
         value: number | Team;
+      } | null)
+    | ({
+        relationTo: 'inquiries';
+        value: number | Inquiry;
       } | null)
     | ({
         relationTo: 'redirects';
@@ -1539,6 +1567,7 @@ export interface CategoriesSelect<T extends boolean = true> {
  */
 export interface UsersSelect<T extends boolean = true> {
   name?: T;
+  role?: T;
   updatedAt?: T;
   createdAt?: T;
   email?: T;
@@ -1599,6 +1628,26 @@ export interface TeamSelect<T extends boolean = true> {
   photo?: T;
   instagramUrl?: T;
   featured?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "inquiries_select".
+ */
+export interface InquiriesSelect<T extends boolean = true> {
+  name?: T;
+  phone?: T;
+  message?: T;
+  status?: T;
+  owner?: T;
+  source?: T;
+  alertError?: T;
+  telegramMessageId?: T;
+  telegramChatId?: T;
+  alertClaimedAt?: T;
+  remindedAt?: T;
+  ipHash?: T;
   updatedAt?: T;
   createdAt?: T;
 }

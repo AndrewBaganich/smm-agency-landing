@@ -17,6 +17,8 @@ import { getServerSideURL } from './utilities/getURL'
 import { Services } from './collections/Services'
 import { Projects } from './collections/Projects'
 import { Team } from './collections/Team'
+import { Inquiries } from './collections/Inquiries'
+import { telegramEndpoints } from './telegram/endpoints'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -53,11 +55,14 @@ export default buildConfig({
   // This config helps us configure global or default features that the other editors can inherit
   editor: defaultLexical,
   db: postgresAdapter({
+    // The database changes only through src/migrations, so `npm run dev` cannot alter a live one
+    push: false,
     pool: {
       connectionString: process.env.DATABASE_URL || '',
     },
   }),
-  collections: [Pages, Posts, Media, Categories, Users, Services, Projects, Team],
+  collections: [Pages, Posts, Media, Categories, Users, Services, Projects, Team, Inquiries],
+  endpoints: telegramEndpoints,
   cors: [getServerSideURL()].filter(Boolean),
   globals: [Header, Footer],
   plugins,

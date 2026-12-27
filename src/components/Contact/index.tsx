@@ -1,8 +1,6 @@
-import configPromise from '@payload-config'
-import { getPayload } from 'payload'
 import React from 'react'
 
-import { CONTACT_FORM_TITLE, INSTAGRAM_URL } from '@/utilities/site'
+import { INSTAGRAM_URL } from '@/utilities/site'
 import { ContactForm } from './ContactForm'
 
 type Props = {
@@ -11,20 +9,11 @@ type Props = {
   defaultMessage?: string
 }
 
-export async function ContactSection({
+export function ContactSection({
   title = 'Обговорімо ваш проєкт',
   text = 'Залиште заявку: ми зателефонуємо, розпитаємо про ваш бренд і запропонуємо формат співпраці.',
   defaultMessage,
 }: Props) {
-  const payload = await getPayload({ config: configPromise })
-  const forms = await payload.find({
-    collection: 'forms',
-    where: { title: { equals: CONTACT_FORM_TITLE } },
-    limit: 1,
-    depth: 0,
-  })
-  const form = forms.docs[0]
-
   return (
     <section id="contact" className="container scroll-mt-24 py-8">
       <div className="grid grid-cols-1 gap-10 rounded-[2.5rem] bg-wine p-6 text-white md:grid-cols-2 md:p-12">
@@ -42,7 +31,7 @@ export async function ContactSection({
           </a>
         </div>
 
-        {form && <ContactForm formID={form.id} defaultMessage={defaultMessage} />}
+        <ContactForm defaultMessage={defaultMessage} />
       </div>
     </section>
   )

@@ -188,9 +188,7 @@ Note that often times when making big schema changes you can run the risk of los
 
 #### Local development
 
-Ideally we recommend running a local copy of your database so that schema updates are as fast as possible. By default the Postgres adapter has `push: true` for development environments. This will let you add, modify and remove fields and collections without needing to run any data migrations.
-
-If your database is pointed to production you will want to set `push: false` otherwise you will risk losing data or having your migrations out of sync.
+Use a separate database for development, not the one the live site uses. The adapter has `push: false`, so `npm run dev` never changes the schema. After changing fields or collections, create and run a migration.
 
 #### Migrations
 
@@ -211,6 +209,20 @@ pnpm payload migrate
 ```
 
 This command will check for any migrations that have not yet been run and try to run them and it will keep a record of migrations that have been run in the database.
+
+The first time you migrate a database that was filled in dev mode, Payload asks to confirm and warns about data loss. The `initial` migration skips tables that already exist, and the later ones only add to them. Take a backup first anyway.
+
+### Inquiries and Telegram
+
+The contact form saves each request in Admin → Заявки and then announces it in the team's Telegram group.
+
+1. Create a bot in @BotFather and add it to an internal group without clients.
+2. In Vercel, set `TELEGRAM_BOT_TOKEN` for Production only, check that `CRON_SECRET` is set, and redeploy.
+3. Log in as an admin and open `/api/telegram/setup`. It connects the bot to the site.
+4. Send `/chatid@your_bot` in the group, set the answer as `TELEGRAM_TEAM_CHAT_ID` in Vercel, and redeploy.
+5. Open `/api/telegram/setup` again. `group` should show the group's name.
+
+A failed alert is retried when the next inquiry arrives and by the daily job in `vercel.json`. The same job reminds the group about inquiries nobody has taken for 24 hours. Vercel's Hobby plan allows one run a day; on Pro, `*/10 * * * *` makes both quicker.
 
 ### Docker
 
