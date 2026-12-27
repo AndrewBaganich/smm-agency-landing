@@ -9,6 +9,7 @@ import config from '@/payload.config'
 import { createGroupLink, unlinkGroup } from '@/clients/endpoints'
 import { paymentsPreviewCron, paymentsSendCron } from '@/payments/cron'
 import { kyivDay, nextMonth } from '@/payments/dates'
+import { sendTest } from '@/payments/test'
 import { previewReminders, sendReminders } from '@/payments/reminders'
 import { webhookSecret } from '@/telegram/api'
 import { telegramEndpoints } from '@/telegram/endpoints'
@@ -67,6 +68,7 @@ const addClient = (data: Partial<Client> = {}) =>
       status: 'active',
       telegramChatId: String(GROUP),
       telegramChatTitle: 'Кав’ярня + SMM',
+      showAmount: false,
       ...data,
     },
   })
@@ -138,7 +140,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('Payments', () => {
     await sendReminders(payload)
     expect(sentTo(GROUP)).toHaveLength(1)
     expect(sentTo(GROUP)[0].body.text).toBe(
-      'Вітаємо! Сьогодні день оплати: SMM, до 10.01.2027. Дякуємо!',
+      'Добрий день! Нагадуємо, що сьогодні день оплати: SMM. Якщо ви вже оплатили, просто проігноруйте це повідомлення. Дякуємо за співпрацю!',
     )
     expect(sentTo(GROUP)[0].body.reply_markup).toBeUndefined()
     expect(sentTo(-888)).toHaveLength(0)
@@ -160,7 +162,9 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('Payments', () => {
       '2027-01-16',
     ])
     expect(sentTo(GROUP)).toHaveLength(3)
-    expect(sentTo(GROUP)[0].body.text).toMatch(/SMM, 12\s000 грн, до 13\.01\.2027/)
+    expect(sentTo(GROUP)[0].body.text).toMatch(
+      /оплату: SMM\. Сума до сплати: 12\s000 грн\. Оплатити до: 13\.01\.2027\./,
+    )
   })
 
   it('stops after "Paid" and after "Skip"', async () => {
@@ -335,6 +339,17 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('Payments', () => {
     expect(text).toContain('SMM, до 05.01.2027 · прострочено')
     expect(text).toContain('Реклама, до 12.01.2027')
     expect(text).not.toMatch(/Пізніше|Сплачено|12\s?000/)
+  })
+
+  it('sends a test to the team group, never to the client', async () => {
+    const payment = await addPayment(await addClient({ showAmount: true }), '2027-01-12')
+
+    expect((await sendTest.handler(asUser('editor', payment.id))).status).toBe(401)
+    expect(calls).toHaveLength(0)
+    expect((await sendTest.handler(asUser('admin', payment.id))).status).toBe(200)
+    expect(sentTo(TEAM)[0].body.text).toMatch(/Сума до сплати: 12\s000 грн/)
+    expect(sentTo(GROUP)).toHaveLength(0)
+    expect(await reminders()).toHaveLength(0)
   })
 
   it('protects payments and keeps a client with payments', async () => {

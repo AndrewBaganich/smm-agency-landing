@@ -61,7 +61,7 @@ export const Clients: CollectionConfig = {
       name: 'showAmount',
       label: 'Показувати суму в Telegram',
       type: 'checkbox',
-      defaultValue: false,
+      defaultValue: true,
       admin: {
         position: 'sidebar',
         description: 'Суму побачать усі учасники групи клієнта та групи команди.',

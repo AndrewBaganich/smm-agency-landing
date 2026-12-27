@@ -14,7 +14,7 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   	"inquiry_id" integer,
   	"notes" varchar,
   	"status" "enum_clients_status" DEFAULT 'active' NOT NULL,
-  	"show_amount" boolean DEFAULT false,
+  	"show_amount" boolean DEFAULT true,
   	"telegram_chat_title" varchar,
   	"telegram_chat_id" varchar,
   	"link_code" varchar,

@@ -234,7 +234,9 @@ Admin → Клієнти holds the clients, and Admin → Платежі what ea
 
 Clients are reminded 3 days before the date, on the date and 3 days after. The day before each reminder, at 13:00 UTC, the team group sees its exact text with "Оплачено" and "Пропустити" buttons. At 07:00 UTC it goes to the client's group, unless someone pressed a button, or the payment or client changed. A reminder that the team was not shown is never sent, and a failed one is reported in the team group instead of being repeated. Admin → Нагадування keeps the history.
 
-Amounts stay out of Telegram unless "Показувати суму в Telegram" is on for the client.
+"Надіслати тест у групу команди" on a payment sends its reminder text to the team group at once, and never to the client.
+
+Reminders and `/payments` include the amount unless "Показувати суму в Telegram" is off for the client.
 
 In the team group, `/requests` lists open inquiries and `/payments` lists unpaid payments up to 14 days ahead.
 

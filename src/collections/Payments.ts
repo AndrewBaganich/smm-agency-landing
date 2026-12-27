@@ -3,6 +3,7 @@ import type { CollectionConfig } from 'payload'
 import { admin } from '../access/admin'
 import { paymentsPreviewCron, paymentsSendCron } from '../payments/cron'
 import { dayToISO, kyivDay } from '../payments/dates'
+import { sendTest } from '../payments/test'
 import { PAYMENT_STATUSES, toOptions } from '../payments/statuses'
 
 export const Payments: CollectionConfig = {
@@ -15,7 +16,7 @@ export const Payments: CollectionConfig = {
     hidden: ({ user }) => user?.role !== 'admin',
   },
   defaultSort: 'dueDate',
-  endpoints: [paymentsPreviewCron, paymentsSendCron],
+  endpoints: [paymentsPreviewCron, paymentsSendCron, sendTest],
   hooks: {
     beforeChange: [
       ({ data, operation, originalDoc }) => {
@@ -101,6 +102,11 @@ export const Payments: CollectionConfig = {
         readOnly: true,
         condition: (data) => data?.status === 'paid',
       },
+    },
+    {
+      name: 'testMessage',
+      type: 'ui',
+      admin: { position: 'sidebar', components: { Field: '@/payments/TestButton#TestButton' } },
     },
     { name: 'repeatDay', type: 'number', admin: { hidden: true } },
     { name: 'repeatedAt', type: 'date', admin: { hidden: true } },

@@ -24,13 +24,18 @@ export const paymentLine = (payment: Payment, client: Client) =>
     .join(', ')
 
 /** The text that the client's group receives. */
-export const reminderText = (payment: Payment, client: Client, daysAfterDue: number) => {
-  const line = paymentLine(payment, client)
-
-  if (daysAfterDue < 0) return `Вітаємо! Нагадуємо про оплату: ${line}. Дякуємо!`
-  if (daysAfterDue === 0) return `Вітаємо! Сьогодні день оплати: ${line}. Дякуємо!`
-  return `Вітаємо! Ще не бачимо оплати: ${line}. Якщо ви вже оплатили, напишіть нам, будь ласка. Дякуємо!`
-}
+export const reminderText = (payment: Payment, client: Client, daysAfterDue: number) =>
+  [
+    'Добрий день!',
+    daysAfterDue === 0
+      ? `Нагадуємо, що сьогодні день оплати: ${payment.service}.`
+      : `Нагадуємо про оплату: ${payment.service}.`,
+    client.showAmount && payment.amount && `Сума до сплати: ${formatAmount(payment.amount)}.`,
+    daysAfterDue !== 0 && `Оплатити до: ${formatDay(kyivDay(payment.dueDate))}.`,
+    'Якщо ви вже оплатили, просто проігноруйте це повідомлення. Дякуємо за співпрацю!',
+  ]
+    .filter(Boolean)
+    .join(' ')
 
 /** Returns the payment and client only if the reminder should still go out. */
 const stillNeeded = (reminder: Reminder) => {
