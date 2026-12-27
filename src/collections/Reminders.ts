@@ -11,6 +11,7 @@ export const Reminders: CollectionConfig = {
   admin: {
     defaultColumns: ['sendOn', 'payment', 'status', 'error'],
     useAsTitle: 'sendOn',
+    group: 'CRM',
     hidden: ({ user }) => user?.role !== 'admin',
   },
   defaultSort: '-sendOn',

@@ -4,7 +4,8 @@ import { sql } from '@payloadcms/db-postgres'
 
 import type { Client, Payment, Reminder } from '@/payload-types'
 
-import { callTelegram, escapeHTML, TelegramError } from '@/telegram/api'
+import { sendToClient } from '@/clients/groups'
+import { callTelegram, escapeHTML } from '@/telegram/api'
 import { type SentMessage, sendToTeam, telegramReady } from '@/telegram/team'
 import { addDays, dayToISO, formatDay, kyivDay } from './dates'
 import { REMINDER_STATUSES } from './statuses'
@@ -47,7 +48,7 @@ const stillNeeded = (reminder: Reminder) => {
     kyivDay(payment.dueDate) === due &&
     client.status === 'active' &&
     client.telegramChatId
-    ? { payment, client, chatId: client.telegramChatId }
+    ? { payment, client }
     : null
 }
 
@@ -165,22 +166,6 @@ export const previewReminders = async (payload: Payload) => {
   return previewed
 }
 
-const sendToClient = async (payload: Payload, client: Client, chatId: string, text: string) => {
-  try {
-    await callTelegram<SentMessage>('sendMessage', { chat_id: chatId, text })
-  } catch (err) {
-    if (!(err instanceof TelegramError) || !err.migratedTo) throw err
-
-    const newChatId = String(err.migratedTo)
-    await payload.update({
-      collection: 'clients',
-      id: client.id,
-      data: { telegramChatId: newChatId },
-    })
-    await callTelegram<SentMessage>('sendMessage', { chat_id: newChatId, text })
-  }
-}
-
 /** Sends today's reminders to the client groups. Without a preview nothing is sent. */
 export const sendReminders = async (payload: Payload) => {
   if (!telegramReady()) return 0
@@ -199,10 +184,10 @@ export const sendReminders = async (payload: Payload) => {
     let data: Partial<Reminder> = { status: 'cancelled' }
 
     if (target) {
-      const { payment, client, chatId } = target
+      const { payment, client } = target
       try {
         const text = reminderText(payment, client, reminder.daysAfterDue)
-        await sendToClient(payload, client, chatId, text)
+        await sendToClient(payload, client, { text })
         data = { status: 'sent', sentAt: new Date().toISOString() }
         sent++
       } catch (err) {

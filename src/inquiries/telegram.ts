@@ -7,7 +7,7 @@ import type { Inquiry } from '@/payload-types'
 import { callTelegram, escapeHTML, TelegramError } from '@/telegram/api'
 import { sendToTeam, telegramReady } from '@/telegram/team'
 import { getServerSideURL } from '@/utilities/getURL'
-import { INQUIRY_STATUSES } from './statuses'
+import { INQUIRY_STATUSES, OPEN_STATUSES } from './statuses'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 const BATCH = 20
@@ -27,7 +27,7 @@ export const inquiryText = (inquiry: Inquiry) => {
     `<b>Заявка з сайту №${inquiry.id}</b>`,
     '',
     `Ім’я: ${escapeHTML(name)}`,
-    `Телефон: ${escapeHTML(phone)}`,
+    phone && `Телефон: ${escapeHTML(phone)}`,
     message && `Повідомлення: ${escapeHTML(message)}`,
     source && `Сторінка: ${escapeHTML(getServerSideURL() + source)}`,
     `Отримано: ${formatDate(createdAt)}`,
@@ -43,7 +43,7 @@ const buttons = ({ id, status }: Inquiry) => {
   const close = { text: 'Закрити', callback_data: `inquiry:close:${id}` }
 
   if (status === 'new') return { inline_keyboard: [[take, close]] }
-  return { inline_keyboard: status === 'in-progress' ? [[close]] : [] }
+  return { inline_keyboard: status === 'in-progress' || status === 'proposal' ? [[close]] : [] }
 }
 
 const content = (inquiry: Inquiry) => ({
@@ -91,7 +91,11 @@ export const sendPendingAlerts = async (payload: Payload) => {
 
   const { docs } = await payload.find({
     collection: 'inquiries',
-    where: { telegramMessageId: { exists: false }, status: { in: ['new', 'in-progress'] } },
+    where: {
+      channel: { equals: 'site' },
+      telegramMessageId: { exists: false },
+      status: { in: [...OPEN_STATUSES] },
+    },
     sort: 'createdAt',
     limit: BATCH,
   })

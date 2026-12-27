@@ -1,32 +1,51 @@
 import type { Endpoint, Payload } from 'payload'
 
 import { isAdmin } from '@/access/admin'
-import { type Chat, linkGroup, moveGroup, warnAboutRemoval } from '@/clients/groups'
+import { type Message, receiveMessage } from '@/chat/store'
+import {
+  type Chat,
+  findClientByChat,
+  linkGroup,
+  moveGroup,
+  warnAboutRemoval,
+} from '@/clients/groups'
 import { pressReminderButton } from '@/payments/reminders'
 import { getServerSideURL } from '@/utilities/getURL'
+import { pressApprovalButton } from '@/tasks/approval'
+import { addTask } from '@/tasks/create'
 import { callTelegram, isTelegramRequest, webhookSecret } from './api'
-import { answerCommand, TEAM_COMMANDS } from './commands'
+import { answerCommand, TEAM_COMMANDS, GROUP_COMMANDS } from './commands'
 import { isTeamChat } from './team'
 
+type Person = { first_name: string; last_name?: string }
 type Update = {
-  message?: { chat: Chat; text?: string; migrate_to_chat_id?: number }
+  message?: Message
   my_chat_member?: { chat: Chat; new_chat_member: { status: string } }
   callback_query?: {
     id: string
     data?: string
-    from: { first_name: string; last_name?: string }
+    from: Person
     message?: { message_id: number; chat: Chat }
   }
 }
 
-/** Buttons under an inquiry or a reminder preview. Returns the note shown to whoever pressed one. */
+const fullName = (person?: Person) =>
+  [person?.first_name, person?.last_name].filter(Boolean).join(' ')
+
+/** Buttons under an inquiry, a reminder preview or work to approve. Returns the note shown to whoever pressed one. */
 const pressButton = async (payload: Payload, query: NonNullable<Update['callback_query']>) => {
-  const person = [query.from.first_name, query.from.last_name].filter(Boolean).join(' ')
+  const person = fullName(query.from)
 
   const reminder = query.data?.match(/^reminder:(paid|skip):(\d+)$/)
   if (reminder && query.message) {
     const action = reminder[1] as 'paid' | 'skip'
     return pressReminderButton(payload, action, Number(reminder[2]), person, query.message)
+  }
+
+  const task = query.data?.match(/^task:(approve|changes):(\d+)$/)
+  if (task && query.message) {
+    const action = task[1] as 'approve' | 'changes'
+    return pressApprovalButton(payload, action, Number(task[2]), person, query.message)
   }
 
   const [, action, id] = query.data?.match(/^inquiry:(take|close):(\d+)$/) || []
@@ -45,7 +64,7 @@ const pressButton = async (payload: Payload, query: NonNullable<Update['callback
   const inquiry = docs[0]
   if (!inquiry) return 'Заявку не знайдено'
 
-  if (inquiry.status === 'closed') return 'Заявку вже закрито'
+  if (inquiry.status === 'closed' || inquiry.status === 'won') return 'Заявку вже закрито'
   if (action === 'take' && inquiry.status !== 'new') {
     return `Заявка вже в роботі: ${inquiry.owner || 'без відповідального'}`
   }
@@ -69,11 +88,23 @@ const readMessage = async (payload: Payload, message: NonNullable<Update['messag
   const code = text.match(/^\/start(?:@\w+)? ([\w-]+)$/)?.[1]
   if (code) return linkGroup(payload, code, chat)
 
+  const task = text.match(/^\/task(?:@\w+)?(?:\s+([\s\S]*))?$/)
+  if (task) {
+    const { text: original, caption } = message.reply_to_message || {}
+    const details = task[1] || original || caption || ''
+    const answer = await addTask(payload, details, chat, fullName(message.from))
+    if (answer) await callTelegram('sendMessage', { chat_id: chat.id, text: answer })
+    return
+  }
+
   const answer = /^\/chatid(@\w+)?$/.test(text)
     ? `ID цього чату: ${chat.id}`
     : // Inquiries and payments must never show up in a client's group
       isTeamChat(chat.id) && (await answerCommand(payload, text))
-  if (answer) await callTelegram('sendMessage', { chat_id: chat.id, text: answer })
+  if (answer) return callTelegram('sendMessage', { chat_id: chat.id, text: answer })
+
+  const client = !isTeamChat(chat.id) && (await findClientByChat(payload, chat.id))
+  if (client) await receiveMessage(payload, client.id, message)
 }
 
 /** POST /api/telegram/webhook: updates from Telegram. */
@@ -118,7 +149,9 @@ const setup: Endpoint = {
 
     try {
       const url = `${getServerSideURL()}/api/telegram/webhook`
-      const bot = await callTelegram<{ username: string }>('getMe')
+      const bot = await callTelegram<{ username: string; can_read_all_group_messages: boolean }>(
+        'getMe',
+      )
 
       await callTelegram('setWebhook', {
         url,
@@ -127,6 +160,9 @@ const setup: Endpoint = {
       })
 
       const chatId = process.env.TELEGRAM_TEAM_CHAT_ID
+      const chats = bot.can_read_all_group_messages
+        ? 'The bot sees messages in client groups'
+        : 'The bot sees only commands: turn Group Privacy off in @BotFather, then add the bot to each client group again'
       const group = chatId
         ? await callTelegram<{ title?: string }>('getChat', { chat_id: chatId }).then(
             ({ title }) => title,
@@ -134,6 +170,10 @@ const setup: Endpoint = {
           )
         : `TELEGRAM_TEAM_CHAT_ID is not set: send /chatid@${bot.username} in the group to get it`
 
+      await callTelegram('setMyCommands', {
+        commands: GROUP_COMMANDS,
+        scope: { type: 'all_group_chats' },
+      }).catch((err) => req.payload.logger.warn({ err, msg: 'No command menu was set' }))
       if (chatId) {
         await callTelegram('setMyCommands', {
           commands: TEAM_COMMANDS,
@@ -141,7 +181,7 @@ const setup: Endpoint = {
         }).catch((err) => req.payload.logger.warn({ err, msg: 'No command menu was set' }))
       }
 
-      return Response.json({ bot: `@${bot.username}`, webhook: url, group })
+      return Response.json({ bot: `@${bot.username}`, webhook: url, group, chats })
     } catch (err) {
       return Response.json({ error: (err as Error).message }, { status: 502 })
     }

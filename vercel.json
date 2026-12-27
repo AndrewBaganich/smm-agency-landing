@@ -3,6 +3,7 @@
   "regions": ["lhr1"],
   "crons": [
     { "path": "/api/inquiries/cron", "schedule": "0 7 * * *" },
+    { "path": "/api/tasks/summary", "schedule": "0 7 * * *" },
     { "path": "/api/payments/send", "schedule": "0 7 * * *" },
     { "path": "/api/payments/preview", "schedule": "0 13 * * *" }
   ]

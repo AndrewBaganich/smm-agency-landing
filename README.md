@@ -238,7 +238,16 @@ Clients are reminded 3 days before the date, on the date and 3 days after. The d
 
 Reminders and `/payments` include the amount unless "Показувати суму в Telegram" is off for the client.
 
-In the team group, `/requests` lists open inquiries and `/payments` lists unpaid payments up to 14 days ahead.
+In the team group, `/requests` lists open inquiries, `/payments` lists unpaid payments up to 14 days ahead, and `/today` shows the morning summary.
+
+### Client chats, tasks and messages
+
+The CRM part of the admin starts with an overview. At 07:00 UTC the team group gets a summary of unanswered clients, new inquiries, next steps, tasks and payments that are due.
+
+- **Chats:** a client's page shows what is written in the linked group, and answers go there through the bot. Whoever is in the team group counts as a colleague, so a message from anyone else marks the client as waiting. For this the bot has to see all messages: in @BotFather, `/setprivacy` → your bot → Disable, then remove the bot from each client group and add it again. `/api/telegram/setup` shows whether it worked. Messages from before that are not available.
+- **Tasks:** `/task text` in a client's group or the team group adds a task, and so does answering a message with `/task`. A task with a text or link for the client can be sent to the client's group for approval.
+- **Messages to clients:** one text to chosen or all active clients. Each message can be sent once.
+- **Inquiries** from Instagram, calls or referrals are added by hand. "Зробити клієнтом" turns one into a client.
 
 ### Docker
 

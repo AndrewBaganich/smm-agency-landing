@@ -13,6 +13,7 @@ export const Payments: CollectionConfig = {
   admin: {
     defaultColumns: ['service', 'client', 'amount', 'dueDate', 'status'],
     useAsTitle: 'service',
+    group: 'CRM',
     hidden: ({ user }) => user?.role !== 'admin',
   },
   defaultSort: 'dueDate',

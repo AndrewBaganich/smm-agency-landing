@@ -12,6 +12,7 @@ import { Users } from './collections/Users'
 import { Footer } from './Footer/config'
 import { Header } from './Header/config'
 import { plugins } from './plugins'
+import { groupSiteContent } from './crm/groupSiteContent'
 import { defaultLexical } from '@/fields/defaultLexical'
 import { getServerSideURL } from './utilities/getURL'
 import { Services } from './collections/Services'
@@ -20,6 +21,9 @@ import { Team } from './collections/Team'
 import { Inquiries } from './collections/Inquiries'
 import { Clients } from './collections/Clients'
 import { Payments } from './collections/Payments'
+import { ChatMessages } from './collections/ChatMessages'
+import { Messages } from './collections/Messages'
+import { Tasks } from './collections/Tasks'
 import { Reminders } from './collections/Reminders'
 import { telegramEndpoints } from './telegram/endpoints'
 
@@ -32,6 +36,7 @@ export default buildConfig({
       baseDir: path.resolve(dirname),
     },
     user: Users.slug,
+    components: { beforeDashboard: ['@/crm/Overview#Overview'] },
     livePreview: {
       breakpoints: [
         {
@@ -65,6 +70,13 @@ export default buildConfig({
     },
   }),
   collections: [
+    Inquiries,
+    Clients,
+    Tasks,
+    Messages,
+    ChatMessages,
+    Payments,
+    Reminders,
     Pages,
     Posts,
     Media,
@@ -73,15 +85,11 @@ export default buildConfig({
     Services,
     Projects,
     Team,
-    Inquiries,
-    Clients,
-    Payments,
-    Reminders,
   ],
   endpoints: telegramEndpoints,
   cors: [getServerSideURL()].filter(Boolean),
   globals: [Header, Footer],
-  plugins,
+  plugins: [...plugins, groupSiteContent],
   secret: process.env.PAYLOAD_SECRET,
   sharp,
   typescript: {

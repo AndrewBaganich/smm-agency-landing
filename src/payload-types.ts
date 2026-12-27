@@ -67,6 +67,13 @@ export interface Config {
   };
   blocks: {};
   collections: {
+    inquiries: Inquiry;
+    clients: Client;
+    tasks: Task;
+    messages: Message;
+    'chat-messages': ChatMessage;
+    payments: Payment;
+    reminders: Reminder;
     pages: Page;
     posts: Post;
     media: Media;
@@ -75,10 +82,6 @@ export interface Config {
     services: Service;
     projects: Project;
     team: Team;
-    inquiries: Inquiry;
-    clients: Client;
-    payments: Payment;
-    reminders: Reminder;
     redirects: Redirect;
     forms: Form;
     'form-submissions': FormSubmission;
@@ -91,11 +94,22 @@ export interface Config {
     'payload-migrations': PayloadMigration;
   };
   collectionsJoins: {
+    clients: {
+      tasks: 'tasks';
+      payments: 'payments';
+    };
     'payload-folders': {
       documentsAndFolders: 'payload-folders' | 'media';
     };
   };
   collectionsSelect: {
+    inquiries: InquiriesSelect<false> | InquiriesSelect<true>;
+    clients: ClientsSelect<false> | ClientsSelect<true>;
+    tasks: TasksSelect<false> | TasksSelect<true>;
+    messages: MessagesSelect<false> | MessagesSelect<true>;
+    'chat-messages': ChatMessagesSelect<false> | ChatMessagesSelect<true>;
+    payments: PaymentsSelect<false> | PaymentsSelect<true>;
+    reminders: RemindersSelect<false> | RemindersSelect<true>;
     pages: PagesSelect<false> | PagesSelect<true>;
     posts: PostsSelect<false> | PostsSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
@@ -104,10 +118,6 @@ export interface Config {
     services: ServicesSelect<false> | ServicesSelect<true>;
     projects: ProjectsSelect<false> | ProjectsSelect<true>;
     team: TeamSelect<false> | TeamSelect<true>;
-    inquiries: InquiriesSelect<false> | InquiriesSelect<true>;
-    clients: ClientsSelect<false> | ClientsSelect<true>;
-    payments: PaymentsSelect<false> | PaymentsSelect<true>;
-    reminders: RemindersSelect<false> | RemindersSelect<true>;
     redirects: RedirectsSelect<false> | RedirectsSelect<true>;
     forms: FormsSelect<false> | FormsSelect<true>;
     'form-submissions': FormSubmissionsSelect<false> | FormSubmissionsSelect<true>;
@@ -164,6 +174,314 @@ export interface UserAuthOperations {
     email: string;
     password: string;
   };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "inquiries".
+ */
+export interface Inquiry {
+  id: number;
+  name: string;
+  phone?: string | null;
+  contact?: string | null;
+  message?: string | null;
+  nextStep?: string | null;
+  /**
+   * Цього дня крок з’явиться в ранковому підсумку команди.
+   */
+  nextStepAt?: string | null;
+  notes?: string | null;
+  status: 'new' | 'in-progress' | 'proposal' | 'won' | 'closed' | 'spam';
+  owner?: string | null;
+  channel: 'site' | 'instagram' | 'telegram' | 'phone' | 'referral' | 'other';
+  source?: string | null;
+  alertError?: string | null;
+  telegramMessageId?: string | null;
+  telegramChatId?: string | null;
+  alertClaimedAt?: string | null;
+  remindedAt?: string | null;
+  ipHash?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "clients".
+ */
+export interface Client {
+  id: number;
+  name: string;
+  contact?: string | null;
+  phone?: string | null;
+  links?: string | null;
+  manager?: (number | null) | Team;
+  inquiry?: (number | null) | Inquiry;
+  services?: string | null;
+  notes?: string | null;
+  tasks?: {
+    docs?: (number | Task)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  payments?: {
+    docs?: (number | Payment)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  /**
+   * Нагадування надходять лише активним клієнтам.
+   */
+  status: 'active' | 'paused' | 'finished';
+  /**
+   * Суму побачать усі учасники групи клієнта та групи команди.
+   */
+  showAmount?: boolean | null;
+  waitingSince?: string | null;
+  telegramChatTitle?: string | null;
+  telegramChatId?: string | null;
+  linkCode?: string | null;
+  linkExpiresAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "team".
+ */
+export interface Team {
+  id: number;
+  name: string;
+  position: string;
+  specialty?: ('photographer' | 'designer' | 'smm' | 'videographer' | 'targeting') | null;
+  bio?: string | null;
+  works?: (number | Media)[] | null;
+  photo: number | Media;
+  instagramUrl?: string | null;
+  featured?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "media".
+ */
+export interface Media {
+  id: number;
+  alt?: string | null;
+  caption?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  folder?: (number | null) | FolderInterface;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
+  sizes?: {
+    thumbnail?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+    square?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+    small?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+    medium?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+    large?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+    xlarge?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+    og?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+  };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "payload-folders".
+ */
+export interface FolderInterface {
+  id: number;
+  name: string;
+  folder?: (number | null) | FolderInterface;
+  documentsAndFolders?: {
+    docs?: (
+      | {
+          relationTo?: 'payload-folders';
+          value: number | FolderInterface;
+        }
+      | {
+          relationTo?: 'media';
+          value: number | Media;
+        }
+    )[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  folderType?: 'media'[] | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "tasks".
+ */
+export interface Task {
+  id: number;
+  title: string;
+  client?: (number | null) | Client;
+  /**
+   * Лише для команди.
+   */
+  notes?: string | null;
+  /**
+   * Наприклад, текст допису, який треба погодити.
+   */
+  clientText?: string | null;
+  link?: string | null;
+  status: 'todo' | 'doing' | 'review' | 'approved' | 'done';
+  assignee?: (number | null) | Team;
+  dueDate?: string | null;
+  approvalChatId?: string | null;
+  approvalMessageId?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "payments".
+ */
+export interface Payment {
+  id: number;
+  client: number | Client;
+  /**
+   * Клієнт побачить цю назву в нагадуванні.
+   */
+  service: string;
+  amount?: number | null;
+  dueDate: string;
+  status: 'unpaid' | 'paid' | 'cancelled';
+  /**
+   * Наступний платіж створиться сам у день оплати. Щоб зупинити, зніміть позначку в останньому платежі.
+   */
+  repeat?: boolean | null;
+  paidAt?: string | null;
+  repeatDay?: number | null;
+  repeatedAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "messages".
+ */
+export interface Message {
+  id: number;
+  /**
+   * Лише для команди, клієнти її не побачать.
+   */
+  title: string;
+  text: string;
+  toAll?: boolean | null;
+  clients?: (number | Client)[] | null;
+  report?: string | null;
+  status: 'draft' | 'sent';
+  sentAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "chat-messages".
+ */
+export interface ChatMessage {
+  id: number;
+  client: number | Client;
+  chatId: string;
+  messageId: string;
+  author: string;
+  side: 'client' | 'team' | 'bot';
+  text: string;
+  sentAt: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "reminders".
+ */
+export interface Reminder {
+  id: number;
+  payment: number | Payment;
+  sendOn: string;
+  daysAfterDue: number;
+  status: 'planned' | 'sending' | 'sent' | 'skipped' | 'cancelled' | 'failed';
+  decidedBy?: string | null;
+  sentAt?: string | null;
+  error?: string | null;
+  previewMessageId?: string | null;
+  previewChatId?: string | null;
+  previewClaimedAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -293,125 +611,6 @@ export interface Post {
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "media".
- */
-export interface Media {
-  id: number;
-  alt?: string | null;
-  caption?: {
-    root: {
-      type: string;
-      children: {
-        type: any;
-        version: number;
-        [k: string]: unknown;
-      }[];
-      direction: ('ltr' | 'rtl') | null;
-      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
-      indent: number;
-      version: number;
-    };
-    [k: string]: unknown;
-  } | null;
-  folder?: (number | null) | FolderInterface;
-  updatedAt: string;
-  createdAt: string;
-  url?: string | null;
-  thumbnailURL?: string | null;
-  filename?: string | null;
-  mimeType?: string | null;
-  filesize?: number | null;
-  width?: number | null;
-  height?: number | null;
-  focalX?: number | null;
-  focalY?: number | null;
-  sizes?: {
-    thumbnail?: {
-      url?: string | null;
-      width?: number | null;
-      height?: number | null;
-      mimeType?: string | null;
-      filesize?: number | null;
-      filename?: string | null;
-    };
-    square?: {
-      url?: string | null;
-      width?: number | null;
-      height?: number | null;
-      mimeType?: string | null;
-      filesize?: number | null;
-      filename?: string | null;
-    };
-    small?: {
-      url?: string | null;
-      width?: number | null;
-      height?: number | null;
-      mimeType?: string | null;
-      filesize?: number | null;
-      filename?: string | null;
-    };
-    medium?: {
-      url?: string | null;
-      width?: number | null;
-      height?: number | null;
-      mimeType?: string | null;
-      filesize?: number | null;
-      filename?: string | null;
-    };
-    large?: {
-      url?: string | null;
-      width?: number | null;
-      height?: number | null;
-      mimeType?: string | null;
-      filesize?: number | null;
-      filename?: string | null;
-    };
-    xlarge?: {
-      url?: string | null;
-      width?: number | null;
-      height?: number | null;
-      mimeType?: string | null;
-      filesize?: number | null;
-      filename?: string | null;
-    };
-    og?: {
-      url?: string | null;
-      width?: number | null;
-      height?: number | null;
-      mimeType?: string | null;
-      filesize?: number | null;
-      filename?: string | null;
-    };
-  };
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "payload-folders".
- */
-export interface FolderInterface {
-  id: number;
-  name: string;
-  folder?: (number | null) | FolderInterface;
-  documentsAndFolders?: {
-    docs?: (
-      | {
-          relationTo?: 'payload-folders';
-          value: number | FolderInterface;
-        }
-      | {
-          relationTo?: 'media';
-          value: number | Media;
-        }
-    )[];
-    hasNextPage?: boolean;
-    totalDocs?: number;
-  };
-  folderType?: 'media'[] | null;
-  updatedAt: string;
-  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -910,114 +1109,6 @@ export interface Project {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "team".
- */
-export interface Team {
-  id: number;
-  name: string;
-  position: string;
-  specialty?: ('photographer' | 'designer' | 'smm' | 'videographer' | 'targeting') | null;
-  bio?: string | null;
-  works?: (number | Media)[] | null;
-  photo: number | Media;
-  instagramUrl?: string | null;
-  featured?: boolean | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "inquiries".
- */
-export interface Inquiry {
-  id: number;
-  name: string;
-  phone: string;
-  message?: string | null;
-  status: 'new' | 'in-progress' | 'closed' | 'spam';
-  owner?: string | null;
-  source?: string | null;
-  alertError?: string | null;
-  telegramMessageId?: string | null;
-  telegramChatId?: string | null;
-  alertClaimedAt?: string | null;
-  remindedAt?: string | null;
-  ipHash?: string | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "clients".
- */
-export interface Client {
-  id: number;
-  name: string;
-  contact?: string | null;
-  phone?: string | null;
-  manager?: (number | null) | Team;
-  inquiry?: (number | null) | Inquiry;
-  notes?: string | null;
-  /**
-   * Нагадування надходять лише активним клієнтам.
-   */
-  status: 'active' | 'paused' | 'finished';
-  /**
-   * Суму побачать усі учасники групи клієнта та групи команди.
-   */
-  showAmount?: boolean | null;
-  telegramChatTitle?: string | null;
-  telegramChatId?: string | null;
-  linkCode?: string | null;
-  linkExpiresAt?: string | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "payments".
- */
-export interface Payment {
-  id: number;
-  client: number | Client;
-  /**
-   * Клієнт побачить цю назву в нагадуванні.
-   */
-  service: string;
-  amount?: number | null;
-  dueDate: string;
-  status: 'unpaid' | 'paid' | 'cancelled';
-  /**
-   * Наступний платіж створиться сам у день оплати. Щоб зупинити, зніміть позначку в останньому платежі.
-   */
-  repeat?: boolean | null;
-  paidAt?: string | null;
-  repeatDay?: number | null;
-  repeatedAt?: string | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "reminders".
- */
-export interface Reminder {
-  id: number;
-  payment: number | Payment;
-  sendOn: string;
-  daysAfterDue: number;
-  status: 'planned' | 'sending' | 'sent' | 'skipped' | 'cancelled' | 'failed';
-  decidedBy?: string | null;
-  sentAt?: string | null;
-  error?: string | null;
-  previewMessageId?: string | null;
-  previewChatId?: string | null;
-  previewClaimedAt?: string | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "redirects".
  */
 export interface Redirect {
@@ -1207,6 +1298,34 @@ export interface PayloadLockedDocument {
   id: number;
   document?:
     | ({
+        relationTo: 'inquiries';
+        value: number | Inquiry;
+      } | null)
+    | ({
+        relationTo: 'clients';
+        value: number | Client;
+      } | null)
+    | ({
+        relationTo: 'tasks';
+        value: number | Task;
+      } | null)
+    | ({
+        relationTo: 'messages';
+        value: number | Message;
+      } | null)
+    | ({
+        relationTo: 'chat-messages';
+        value: number | ChatMessage;
+      } | null)
+    | ({
+        relationTo: 'payments';
+        value: number | Payment;
+      } | null)
+    | ({
+        relationTo: 'reminders';
+        value: number | Reminder;
+      } | null)
+    | ({
         relationTo: 'pages';
         value: number | Page;
       } | null)
@@ -1237,22 +1356,6 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'team';
         value: number | Team;
-      } | null)
-    | ({
-        relationTo: 'inquiries';
-        value: number | Inquiry;
-      } | null)
-    | ({
-        relationTo: 'clients';
-        value: number | Client;
-      } | null)
-    | ({
-        relationTo: 'payments';
-        value: number | Payment;
-      } | null)
-    | ({
-        relationTo: 'reminders';
-        value: number | Reminder;
       } | null)
     | ({
         relationTo: 'redirects';
@@ -1315,6 +1418,139 @@ export interface PayloadMigration {
   batch?: number | null;
   updatedAt: string;
   createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "inquiries_select".
+ */
+export interface InquiriesSelect<T extends boolean = true> {
+  name?: T;
+  phone?: T;
+  contact?: T;
+  message?: T;
+  nextStep?: T;
+  nextStepAt?: T;
+  notes?: T;
+  status?: T;
+  owner?: T;
+  channel?: T;
+  source?: T;
+  alertError?: T;
+  telegramMessageId?: T;
+  telegramChatId?: T;
+  alertClaimedAt?: T;
+  remindedAt?: T;
+  ipHash?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "clients_select".
+ */
+export interface ClientsSelect<T extends boolean = true> {
+  name?: T;
+  contact?: T;
+  phone?: T;
+  links?: T;
+  manager?: T;
+  inquiry?: T;
+  services?: T;
+  notes?: T;
+  tasks?: T;
+  payments?: T;
+  status?: T;
+  showAmount?: T;
+  waitingSince?: T;
+  telegramChatTitle?: T;
+  telegramChatId?: T;
+  linkCode?: T;
+  linkExpiresAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "tasks_select".
+ */
+export interface TasksSelect<T extends boolean = true> {
+  title?: T;
+  client?: T;
+  notes?: T;
+  clientText?: T;
+  link?: T;
+  status?: T;
+  assignee?: T;
+  dueDate?: T;
+  approvalChatId?: T;
+  approvalMessageId?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "messages_select".
+ */
+export interface MessagesSelect<T extends boolean = true> {
+  title?: T;
+  text?: T;
+  toAll?: T;
+  clients?: T;
+  report?: T;
+  status?: T;
+  sentAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "chat-messages_select".
+ */
+export interface ChatMessagesSelect<T extends boolean = true> {
+  client?: T;
+  chatId?: T;
+  messageId?: T;
+  author?: T;
+  side?: T;
+  text?: T;
+  sentAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "payments_select".
+ */
+export interface PaymentsSelect<T extends boolean = true> {
+  client?: T;
+  service?: T;
+  amount?: T;
+  dueDate?: T;
+  status?: T;
+  repeat?: T;
+  paidAt?: T;
+  repeatDay?: T;
+  repeatedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "reminders_select".
+ */
+export interface RemindersSelect<T extends boolean = true> {
+  payment?: T;
+  sendOn?: T;
+  daysAfterDue?: T;
+  status?: T;
+  decidedBy?: T;
+  sentAt?: T;
+  error?: T;
+  previewMessageId?: T;
+  previewChatId?: T;
+  previewClaimedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1716,81 +1952,6 @@ export interface TeamSelect<T extends boolean = true> {
   photo?: T;
   instagramUrl?: T;
   featured?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "inquiries_select".
- */
-export interface InquiriesSelect<T extends boolean = true> {
-  name?: T;
-  phone?: T;
-  message?: T;
-  status?: T;
-  owner?: T;
-  source?: T;
-  alertError?: T;
-  telegramMessageId?: T;
-  telegramChatId?: T;
-  alertClaimedAt?: T;
-  remindedAt?: T;
-  ipHash?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "clients_select".
- */
-export interface ClientsSelect<T extends boolean = true> {
-  name?: T;
-  contact?: T;
-  phone?: T;
-  manager?: T;
-  inquiry?: T;
-  notes?: T;
-  status?: T;
-  showAmount?: T;
-  telegramChatTitle?: T;
-  telegramChatId?: T;
-  linkCode?: T;
-  linkExpiresAt?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "payments_select".
- */
-export interface PaymentsSelect<T extends boolean = true> {
-  client?: T;
-  service?: T;
-  amount?: T;
-  dueDate?: T;
-  status?: T;
-  repeat?: T;
-  paidAt?: T;
-  repeatDay?: T;
-  repeatedAt?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "reminders_select".
- */
-export interface RemindersSelect<T extends boolean = true> {
-  payment?: T;
-  sendOn?: T;
-  daysAfterDue?: T;
-  status?: T;
-  decidedBy?: T;
-  sentAt?: T;
-  error?: T;
-  previewMessageId?: T;
-  previewChatId?: T;
-  previewClaimedAt?: T;
   updatedAt?: T;
   createdAt?: T;
 }

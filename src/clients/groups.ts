@@ -1,10 +1,14 @@
 import type { Payload } from 'payload'
 
-import { isTeamChat, sendToTeam } from '@/telegram/team'
+import type { Client } from '@/payload-types'
+
+import { saveMessage } from '@/chat/store'
+import { callTelegram, TelegramError } from '@/telegram/api'
+import { isTeamChat, type SentMessage, sendToTeam } from '@/telegram/team'
 
 export type Chat = { id: number; type?: string; title?: string }
 
-const findByChat = async (payload: Payload, chatId: number) =>
+export const findClientByChat = async (payload: Payload, chatId: number) =>
   (
     await payload.find({
       collection: 'clients',
@@ -38,7 +42,7 @@ export const linkGroup = async (payload: Payload, code: string, chat: Chat) => {
   }
   if (isTeamChat(chat.id)) return refuse('це група команди, а не клієнта.')
 
-  const owner = await findByChat(payload, chat.id)
+  const owner = await findClientByChat(payload, chat.id)
   if (owner && owner.id !== client.id) {
     return refuse(`вона вже належить клієнту «${owner.name}».`)
   }
@@ -60,7 +64,7 @@ export const linkGroup = async (payload: Payload, code: string, chat: Chat) => {
 
 /** Telegram gives a group a new ID when it becomes a supergroup. */
 export const moveGroup = async (payload: Payload, from: number, to: number) => {
-  const client = await findByChat(payload, from)
+  const client = await findClientByChat(payload, from)
   if (!client) return
 
   await payload.update({
@@ -71,10 +75,52 @@ export const moveGroup = async (payload: Payload, from: number, to: number) => {
 }
 
 export const warnAboutRemoval = async (payload: Payload, chat: Chat) => {
-  const client = await findByChat(payload, chat.id)
+  const client = await findClientByChat(payload, chat.id)
   if (!client) return
 
   await sendToTeam(payload, {
     text: `Бота видалили з групи клієнта «${client.name}». Нагадування туди не надходитимуть, доки його не додадуть знову.`,
   })
+}
+
+/** The client already has the message, so a failure here must not look like a failed sending. */
+const remember = (payload: Payload, client: Client, sent: SentMessage, text: string) =>
+  saveMessage(payload, {
+    client: client.id,
+    chatId: sent.chat.id,
+    messageId: sent.message_id,
+    author: 'Бот',
+    side: 'bot',
+    text,
+    sentAt: new Date(),
+  }).catch((err) => payload.logger.error({ err, msg: 'A sent message was not saved' }))
+
+/** Sends to the client's group, following it if Telegram has changed its ID. */
+export const sendToClient = async (
+  payload: Payload,
+  client: Client,
+  body: { text: string; [option: string]: unknown },
+) => {
+  try {
+    const sent = await callTelegram<SentMessage>('sendMessage', {
+      chat_id: client.telegramChatId,
+      ...body,
+    })
+    await remember(payload, client, sent, body.text)
+    return sent
+  } catch (err) {
+    if (!(err instanceof TelegramError) || !err.migratedTo) throw err
+
+    await payload.update({
+      collection: 'clients',
+      id: client.id,
+      data: { telegramChatId: String(err.migratedTo) },
+    })
+    const sent = await callTelegram<SentMessage>('sendMessage', {
+      chat_id: err.migratedTo,
+      ...body,
+    })
+    await remember(payload, client, sent, body.text)
+    return sent
+  }
 }

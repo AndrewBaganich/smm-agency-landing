@@ -134,7 +134,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('Inquiries', () => {
   it('does not send an inquiry twice when two runs overlap', async () => {
     await payload.create({
       collection: 'inquiries',
-      data: { name: 'A', phone: '1234567', status: 'new' },
+      data: { name: 'A', phone: '1234567', status: 'new', channel: 'site' },
     })
     await Promise.all([sendPendingAlerts(payload), sendPendingAlerts(payload)])
     expect(sent()).toHaveLength(1)
@@ -154,7 +154,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('Inquiries', () => {
   it('updates the inquiry and the message when someone presses a button', async () => {
     await payload.create({
       collection: 'inquiries',
-      data: { name: 'A', phone: '1234567', status: 'new' },
+      data: { name: 'A', phone: '1234567', status: 'new', channel: 'site' },
     })
     await sendPendingAlerts(payload)
     const [inquiry] = await all()
@@ -178,7 +178,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('Inquiries', () => {
   it('reminds once about an inquiry nobody took for a day', async () => {
     await payload.create({
       collection: 'inquiries',
-      data: { name: 'A', phone: '1234567', status: 'new' },
+      data: { name: 'A', phone: '1234567', status: 'new', channel: 'site' },
     })
     await sendPendingAlerts(payload)
     expect(await (await cron()).json()).toEqual({ sent: 0, reminded: 0 })
@@ -193,7 +193,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('Inquiries', () => {
   it('lists open inquiries in the team group only', async () => {
     await payload.create({
       collection: 'inquiries',
-      data: { name: 'Марія', phone: '1234567', status: 'new' },
+      data: { name: 'Марія', phone: '1234567', status: 'new', channel: 'site' },
     })
     const ask = (chat: number) =>
       webhook.handler(

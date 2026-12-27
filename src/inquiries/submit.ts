@@ -63,6 +63,7 @@ export const submitInquiry: Endpoint = {
         phone,
         message: text(body?.message, 2000) || undefined,
         source: source.startsWith('/') ? source : undefined,
+        channel: 'site',
         status: isSpam ? 'spam' : 'new',
         ipHash,
       },
