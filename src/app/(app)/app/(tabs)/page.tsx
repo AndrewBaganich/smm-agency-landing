@@ -1,10 +1,14 @@
+import { CircleCheckBig } from 'lucide-react'
 import React from 'react'
 
+import { isAdmin } from '@/access/admin'
 import { addDays, dayToISO, kyivDay } from '@/payments/dates'
 import { publicPushKey } from '@/push/send'
 import { appSession } from '@/specialists/session'
-import { ownOnly } from '@/specialists/scope'
+import { memberOf, ownOnly } from '@/specialists/scope'
+import { Empty } from '@/specialists/ui/Empty'
 import { Notifications } from '@/specialists/ui/Notifications'
+import { PageTop } from '@/specialists/ui/PageTop'
 import { TaskList } from '@/specialists/ui/TaskList'
 
 export default async function TasksPage() {
@@ -17,15 +21,42 @@ export default async function TasksPage() {
     pagination: false,
   })
 
+  const today = dayToISO(kyivDay())
   const tomorrow = dayToISO(addDays(kyivDay(), 1))
   const now = docs.filter(({ dueDate }) => dueDate && dueDate < tomorrow)
   const later = docs.filter((task) => !now.includes(task))
+  const late = now.filter(({ dueDate }) => dueDate! < today).length
+  const date = new Date().toLocaleDateString('uk-UA', {
+    timeZone: 'Europe/Kyiv',
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  })
 
   return (
     <>
-      <h1>Мої задачі</h1>
+      <PageTop title="Мої задачі" />
+      <section className="hero">
+        <p>{date.charAt(0).toUpperCase() + date.slice(1)}</p>
+        <div className="figures">
+          <p>
+            <span className="big">{now.length}</span> на сьогодні
+          </p>
+          {late > 0 && (
+            <p>
+              <span className="big">{late}</span> прострочено
+            </p>
+          )}
+        </div>
+      </section>
+      {!memberOf(user) && !isAdmin(user) && (
+        <p className="notice">
+          Ваш логін ще не пов’язаний із працівником, тому задач тут не видно. Попросіть
+          адміністратора вказати це в розділі «Users».
+        </p>
+      )}
       <Notifications publicKey={publicPushKey()} />
-      {docs.length === 0 && <p className="empty">Відкритих задач немає.</p>}
+      {docs.length === 0 && <Empty icon={CircleCheckBig}>Відкритих задач немає.</Empty>}
       {now.length > 0 && (
         <>
           <h2>На сьогодні</h2>

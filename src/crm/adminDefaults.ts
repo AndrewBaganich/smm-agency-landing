@@ -1,6 +1,12 @@
 import type { Plugin } from 'payload'
 
-import { authenticated } from '@/access/authenticated'
+import { authenticated, isStaff } from '@/access/authenticated'
+
+/** Managers have no use for the site's content. */
+const hideSite =
+  (group?: unknown) =>
+  ({ user }: { user: unknown }) =>
+    !group && !isStaff(user)
 
 /**
  * Keeps the CRM first in the admin menu, with everything else under one heading. Where a collection
@@ -17,11 +23,15 @@ export const adminDefaults: Plugin = (config) => ({
       update: authenticated,
       ...collection.access,
     },
-    admin: { ...collection.admin, group: collection.admin?.group ?? 'Сайт' },
+    admin: {
+      hidden: hideSite(collection.admin?.group),
+      ...collection.admin,
+      group: collection.admin?.group ?? 'Сайт',
+    },
   })),
   globals: config.globals?.map((global) => ({
     ...global,
     access: { read: authenticated, update: authenticated, ...global.access },
-    admin: { ...global.admin, group: global.admin?.group ?? 'Сайт' },
+    admin: { hidden: hideSite(), ...global.admin, group: global.admin?.group ?? 'Сайт' },
   })),
 })

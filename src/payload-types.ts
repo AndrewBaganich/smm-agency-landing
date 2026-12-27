@@ -218,7 +218,7 @@ export interface Inquiry {
 export interface User {
   id: number;
   name?: string | null;
-  role: 'admin' | 'editor' | 'specialist';
+  role: 'admin' | 'editor' | 'specialist' | 'manager';
   /**
    * У застосунку людина побачить задачі, зйомки та клієнтів, закріплені за цим працівником.
    */

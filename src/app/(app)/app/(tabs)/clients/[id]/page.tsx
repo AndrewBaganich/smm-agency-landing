@@ -1,8 +1,9 @@
-import Link from 'next/link'
 import React from 'react'
 
 import { appSession } from '@/specialists/session'
 import { ownOnly } from '@/specialists/scope'
+import { Back } from '@/specialists/ui/Back'
+import { Phone } from '@/specialists/ui/Phone'
 import { ShootList } from '@/specialists/ui/ShootList'
 import { TaskList } from '@/specialists/ui/TaskList'
 
@@ -46,21 +47,19 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
 
   return (
     <>
-      <p className="meta">
-        <Link href="/app/clients">Усі клієнти</Link>
-      </p>
+      <Back href="/app/clients">Клієнти</Back>
       <h1>{client.name}</h1>
-      {client.contact && <p>{client.contact}</p>}
+      {client.contact && <p className="meta">{client.contact}</p>}
       {client.phone && (
-        <p>
-          <a href={`tel:${client.phone.replace(/[^+\d]/g, '')}`}>{client.phone}</a>
-        </p>
+        <div className="actions">
+          <Phone number={client.phone} />
+        </div>
       )}
       {client.links && <p className="text">{client.links}</p>}
       {client.notes && (
         <>
           <h2>Нотатки</h2>
-          <p className="text">{client.notes}</p>
+          <p className="card text">{client.notes}</p>
         </>
       )}
       {tasks.docs.length > 0 && (

@@ -1,7 +1,10 @@
+import { Camera } from 'lucide-react'
 import React from 'react'
 
 import { appSession } from '@/specialists/session'
 import { ownOnly } from '@/specialists/scope'
+import { Empty } from '@/specialists/ui/Empty'
+import { PageTop } from '@/specialists/ui/PageTop'
 import { ShootList } from '@/specialists/ui/ShootList'
 
 const HOUR_MS = 60 * 60 * 1000
@@ -25,11 +28,11 @@ export default async function ShootsPage() {
 
   return (
     <>
-      <h1>Мої зйомки</h1>
+      <PageTop title="Мої зйомки" />
       {docs.length ? (
         <ShootList shoots={docs} />
       ) : (
-        <p className="empty">Запланованих зйомок немає.</p>
+        <Empty icon={Camera}>Запланованих зйомок немає.</Empty>
       )}
     </>
   )

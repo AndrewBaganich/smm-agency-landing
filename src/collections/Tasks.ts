@@ -1,7 +1,7 @@
 import type { CollectionConfig } from 'payload'
 
 import { admin } from '../access/admin'
-import { authenticated } from '../access/authenticated'
+import { adminUsers } from '../access/authenticated'
 import { summaryCron } from '../crm/cron'
 import { dayToISO, kyivDay } from '../payments/dates'
 import { toOptions } from '../payments/statuses'
@@ -13,7 +13,7 @@ import { TASK_STATUSES } from '../tasks/statuses'
 export const Tasks: CollectionConfig = {
   slug: 'tasks',
   labels: { singular: 'Задача', plural: 'Задачі' },
-  access: { create: authenticated, delete: admin, read: authenticated, update: authenticated },
+  access: { create: adminUsers, delete: admin, read: adminUsers, update: adminUsers },
   admin: {
     defaultColumns: ['title', 'client', 'assignee', 'dueDate', 'status'],
     group: 'CRM',

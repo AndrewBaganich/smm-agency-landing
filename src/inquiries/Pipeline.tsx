@@ -5,6 +5,7 @@ import React from 'react'
 
 import type { User } from '@/payload-types'
 
+import { isOffice } from '@/access/authenticated'
 import { formatDay, kyivDay } from '@/payments/dates'
 import './Pipeline.scss'
 import { StageSelect } from './StageSelect'
@@ -14,7 +15,7 @@ const LIMIT = 200
 
 /** Open inquiries by stage, above the list of all inquiries. */
 export const Pipeline = async ({ payload, user }: { payload: Payload; user?: User }) => {
-  if (!user) return null
+  if (!isOffice(user)) return null
 
   const { docs } = await payload.find({
     collection: 'inquiries',

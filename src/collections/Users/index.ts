@@ -1,15 +1,15 @@
 import type { Access, CollectionConfig } from 'payload'
 
 import { admin, adminField, adminOrSelf } from '../../access/admin'
-import { authenticated, isStaff } from '../../access/authenticated'
+import { adminUsers, canOpenAdmin } from '../../access/authenticated'
 
 const staffOrSelf: Access = ({ req: { user } }) =>
-  isStaff(user) || (user ? { id: { equals: user.id } } : false)
+  canOpenAdmin(user) || (user ? { id: { equals: user.id } } : false)
 
 export const Users: CollectionConfig = {
   slug: 'users',
   access: {
-    admin: authenticated,
+    admin: adminUsers,
     create: admin,
     delete: admin,
     read: staffOrSelf,
@@ -19,8 +19,8 @@ export const Users: CollectionConfig = {
     defaultColumns: ['name', 'email', 'role'],
     useAsTitle: 'name',
   },
-  // Long enough that specialists don't have to log in to the app every day
-  auth: { tokenExpiration: 7 * 24 * 60 * 60 },
+  // For "Remember me" in the app. Without it, the login ends when the browser closes.
+  auth: { tokenExpiration: 30 * 24 * 60 * 60 },
   hooks: {
     beforeDelete: [
       async ({ id, req }) => {
@@ -61,7 +61,8 @@ export const Users: CollectionConfig = {
       options: [
         { label: 'Адміністратор', value: 'admin' },
         { label: 'Редактор', value: 'editor' },
-        { label: 'Спеціаліст (лише застосунок)', value: 'specialist' },
+        { label: 'SMM-спеціаліст (лише застосунок)', value: 'specialist' },
+        { label: 'Менеджер (заявки та платежі)', value: 'manager' },
       ],
     },
     {

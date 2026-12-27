@@ -2,7 +2,7 @@ import type { Endpoint, Payload } from 'payload'
 
 import type { Client, Task } from '@/payload-types'
 
-import { isStaff } from '../access/authenticated'
+import { canOpenAdmin } from '../access/authenticated'
 import { sendToClient } from '../clients/groups'
 import { notifyMember } from '../push/send'
 import { callTelegram } from '../telegram/api'
@@ -51,7 +51,7 @@ export const askApproval: Endpoint = {
   path: '/:id/approval',
   method: 'post',
   handler: async ({ payload, routeParams, user }) => {
-    if (!isStaff(user)) return error('Увійдіть в адмінку', 401)
+    if (!canOpenAdmin(user)) return error('Увійдіть в адмінку', 401)
 
     const id = Number(routeParams?.id)
     const task = Number.isInteger(id)

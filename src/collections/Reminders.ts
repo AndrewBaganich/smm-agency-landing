@@ -1,18 +1,18 @@
 import type { CollectionConfig } from 'payload'
 
-import { admin } from '../access/admin'
+import { isOffice, office } from '../access/authenticated'
 import { REMINDER_STATUSES, toOptions } from '../payments/statuses'
 
 /** One row for each reminder to a client group: planned, shown to the team, then sent or not. */
 export const Reminders: CollectionConfig = {
   slug: 'reminders',
   labels: { singular: 'Нагадування', plural: 'Нагадування' },
-  access: { create: () => false, delete: () => false, read: admin, update: () => false },
+  access: { create: () => false, delete: () => false, read: office, update: () => false },
   admin: {
     defaultColumns: ['sendOn', 'payment', 'status', 'error'],
     useAsTitle: 'sendOn',
     group: 'CRM',
-    hidden: ({ user }) => user?.role !== 'admin',
+    hidden: ({ user }) => !isOffice(user),
   },
   defaultSort: '-sendOn',
   // Keeps two runs at once from planning the same reminder twice

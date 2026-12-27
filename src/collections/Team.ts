@@ -1,8 +1,12 @@
 import { revalidateSite, revalidateSiteAfterDelete } from '../hooks/revalidateSite'
 import type { CollectionConfig } from 'payload'
 
+import { adminUsers } from '../access/authenticated'
+
 export const Team: CollectionConfig = {
   slug: 'team',
+  // Managers choose a client's specialist from this list
+  access: { read: adminUsers },
   admin: {
     useAsTitle: 'name',
   },

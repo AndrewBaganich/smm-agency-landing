@@ -2,7 +2,7 @@ import type { Endpoint } from 'payload'
 
 import type { Client } from '@/payload-types'
 
-import { isAdmin } from '../access/admin'
+import { isOffice } from '../access/authenticated'
 import { sendToTeam, telegramReady } from '../telegram/team'
 import { kyivDay } from './dates'
 import { reminderText } from './reminders'
@@ -14,7 +14,7 @@ export const sendTest: Endpoint = {
   path: '/:id/test',
   method: 'post',
   handler: async ({ payload, routeParams, user }) => {
-    if (!isAdmin(user)) return error('Потрібні права адміністратора', 401)
+    if (!isOffice(user)) return error('Потрібні права менеджера', 401)
     if (!telegramReady()) return error('Групу команди або бота ще не налаштовано', 503)
 
     const id = Number(routeParams?.id)

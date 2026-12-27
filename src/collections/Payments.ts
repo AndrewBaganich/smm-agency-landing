@@ -1,6 +1,7 @@
 import type { CollectionConfig } from 'payload'
 
 import { admin } from '../access/admin'
+import { isOffice, office } from '../access/authenticated'
 import { paymentsPreviewCron, paymentsSendCron } from '../payments/cron'
 import { keepDates } from '../payments/monthly'
 import { sendTest } from '../payments/test'
@@ -9,12 +10,12 @@ import { PAYMENT_STATUSES, toOptions } from '../payments/statuses'
 export const Payments: CollectionConfig = {
   slug: 'payments',
   labels: { singular: 'Платіж', plural: 'Платежі' },
-  access: { create: admin, delete: admin, read: admin, update: admin },
+  access: { create: office, delete: admin, read: office, update: office },
   admin: {
     defaultColumns: ['service', 'client', 'amount', 'dueDate', 'status'],
     useAsTitle: 'service',
     group: 'CRM',
-    hidden: ({ user }) => user?.role !== 'admin',
+    hidden: ({ user }) => !isOffice(user),
   },
   defaultSort: 'dueDate',
   endpoints: [paymentsPreviewCron, paymentsSendCron, sendTest],

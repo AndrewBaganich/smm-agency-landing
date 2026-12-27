@@ -1,7 +1,7 @@
 import type { CollectionConfig } from 'payload'
 
 import { admin } from '../access/admin'
-import { authenticated } from '../access/authenticated'
+import { adminUsers } from '../access/authenticated'
 import { shootsCron } from '../shoots/cron'
 import { announceShoot } from '../shoots/remind'
 import { afterResponse } from '../utilities/afterResponse'
@@ -14,7 +14,7 @@ const ids = (people: unknown) =>
 export const Shoots: CollectionConfig = {
   slug: 'shoots',
   labels: { singular: 'Зйомка', plural: 'Зйомки' },
-  access: { create: authenticated, delete: admin, read: authenticated, update: authenticated },
+  access: { create: adminUsers, delete: admin, read: adminUsers, update: adminUsers },
   admin: {
     defaultColumns: ['title', 'client', 'startsAt', 'people', 'status'],
     group: 'CRM',

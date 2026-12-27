@@ -1,3 +1,5 @@
+// @vitest-environment node
+// (logging in signs a token, which fails with the browser classes of jsdom)
 import type { Payload, PayloadRequest, TypedUser } from 'payload'
 
 import { sql } from '@payloadcms/db-postgres'
@@ -6,8 +8,10 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 
 import config from '@/payload.config'
 import { summaryCron } from '@/crm/cron'
+import { notifyOffice } from '@/push/send'
 import { remindShoots } from '@/shoots/remind'
 import { appEndpoints } from '@/specialists/endpoints'
+import { remindPayments } from '@/specialists/reminders'
 import { ownOnly } from '@/specialists/scope'
 
 const push = vi.hoisted(() => ({ sent: [] as { phone: string; notice: any }[], gone: '' }))
@@ -33,10 +37,12 @@ const KEYS = {
   auth: 'tBHItJI5svbpez7KI4CCXg',
 }
 
+const PASSWORD = crypto.randomUUID()
+
 let payload: Payload
 let telegram: { chat: string; text: string }[] = []
 let olena: number, petro: number
-let olenaUser: TypedUser, petroUser: TypedUser
+let olenaUser: TypedUser, petroUser: TypedUser, managerUser: TypedUser
 
 const call = (path: string, user: TypedUser | null, id?: number, body: object = {}) =>
   appEndpoints
@@ -56,13 +62,18 @@ const addMember = async (name: string) => {
   return Number(rows[0].id)
 }
 
-const addUser = async (name: string, member: number, phone: string) => {
+const addUser = async (
+  name: string,
+  member: number | null,
+  phone: string,
+  role: 'manager' | 'specialist' = 'specialist',
+) => {
   const data = {
     name,
     member,
-    role: 'specialist' as const,
+    role,
     email: `${phone}@example.com`,
-    password: crypto.randomUUID(),
+    password: PASSWORD,
   }
   const user = { ...(await payload.create({ collection: 'users', data })), collection: 'users' }
   await call('/push', user as TypedUser, undefined, { endpoint: PHONE + phone, keys: KEYS })
@@ -113,6 +124,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('app for specialists', () => {
     petro = await addMember('Петро')
     olenaUser = await addUser('Олена', olena, 'olena')
     petroUser = await addUser('Петро', petro, 'petro')
+    managerUser = await addUser('Марта', null, 'marta', 'manager')
     push.sent = []
     push.gone = ''
     telegram = []
@@ -184,14 +196,15 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('app for specialists', () => {
   it('gives a new request to one person only', async () => {
     const data = { name: 'Ірина', channel: 'site' as const, status: 'new' as const }
     const { id } = await payload.create({ collection: 'inquiries', data })
+    const secondUser = await addUser('Ігор', null, 'ihor', 'manager')
     const taken = await Promise.all([
-      call('/inquiries/:id/take', olenaUser, id),
-      call('/inquiries/:id/take', petroUser, id),
+      call('/inquiries/:id/take', managerUser, id),
+      call('/inquiries/:id/take', secondUser, id),
     ])
     expect(taken.map(({ status }) => status).sort()).toEqual([200, 409])
 
     const [winner, other] =
-      taken[0].status === 200 ? [olenaUser, petroUser] : [petroUser, olenaUser]
+      taken[0].status === 200 ? [managerUser, secondUser] : [secondUser, managerUser]
     expect((await call('/inquiries/:id/close', other, id)).status).toBe(404)
     expect((await call('/inquiries/:id/close', winner, id)).status).toBe(200)
   })
@@ -205,7 +218,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('app for specialists', () => {
     push.gone = `${PHONE}petro`
     await addTask({ assignee: petro })
     await vi.waitFor(async () =>
-      expect((await payload.count({ collection: 'push-subscriptions' })).totalDocs).toBe(1),
+      expect((await payload.count({ collection: 'push-subscriptions' })).totalDocs).toBe(2),
     )
   })
 
@@ -223,6 +236,85 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('app for specialists', () => {
       title: 'Задачі на сьогодні: 1, прострочено: 1',
       body: 'Звіт',
     })
+  })
+
+  it('gives requests and payments to managers, and nothing about them to specialists', async () => {
+    const client = await payload.create({
+      collection: 'clients',
+      data: { name: 'Кав’ярня', status: 'active', manager: olena },
+    })
+    const dueDate = new Date(Date.now() - 86400000).toISOString()
+    const { id } = await payload.create({
+      collection: 'payments',
+      data: { client: client.id, service: 'SMM', amount: 15000, dueDate, status: 'unpaid' },
+    })
+    const inquiry = await payload.create({
+      collection: 'inquiries',
+      data: { name: 'Ірина', channel: 'site', status: 'new' },
+    })
+
+    expect((await call('/payments/:id', olenaUser, id, { status: 'paid' })).status).toBe(403)
+    expect((await call('/inquiries/:id/take', olenaUser, inquiry.id)).status).toBe(403)
+    expect((await call('/inquiries/:id/close', olenaUser, inquiry.id)).status).toBe(403)
+
+    await remindPayments(payload)
+    await notifyOffice(payload, { title: 'Нова заявка з сайту', url: '/app/requests' })
+    expect(sentTo('marta').map(({ notice }) => notice.title)).toEqual([
+      'Очікуємо платежів: 1, прострочено: 1',
+      'Нова заявка з сайту',
+    ])
+    expect([...sentTo('olena'), ...sentTo('petro')]).toHaveLength(0)
+
+    expect((await call('/payments/:id', managerUser, id, { status: 'paid' })).status).toBe(200)
+    const paid = await payload.findByID({ collection: 'payments', id })
+    expect(paid.status).toBe('paid')
+    expect(paid.paidAt).toBeTruthy()
+
+    const access = { user: managerUser, overrideAccess: false } as const
+    for (const collection of ['inquiries', 'payments', 'clients', 'team'] as const) {
+      expect((await payload.count({ collection, ...access })).totalDocs).toBeGreaterThan(0)
+    }
+    for (const collection of ['expenses', 'messages', 'services'] as const) {
+      await expect(payload.count({ collection, ...access })).rejects.toThrow()
+    }
+    const where = { id: { equals: id } }
+    await expect(payload.delete({ collection: 'payments', where, ...access })).rejects.toThrow()
+
+    const editor = { ...managerUser, role: 'editor' } as TypedUser
+    await expect(
+      payload.count({ collection: 'inquiries', user: editor, overrideAccess: false }),
+    ).rejects.toThrow()
+  })
+
+  it('remembers a login only when asked to', async () => {
+    const login = (body: object) => call('/login', null, undefined, body)
+    const email = 'olena@example.com'
+    const kept = await login({ email, password: PASSWORD, remember: true })
+    const cookie = kept.headers.get('set-cookie')!
+    const days = (Date.parse(cookie.match(/Expires=([^;]+)/)![1]) - Date.now()) / 86400000
+    expect(Math.round(days)).toBe(30)
+
+    const short = (await login({ email, password: PASSWORD, remember: false })).headers.get(
+      'set-cookie',
+    )!
+    expect(short).toContain('payload-token=')
+    expect(short).toContain('HttpOnly')
+    expect(short).not.toMatch(/Expires|Max-Age/i)
+
+    const wrong = await login({ email, password: 'wrong', remember: true })
+    expect([wrong.status, wrong.headers.get('set-cookie')]).toEqual([401, null])
+  })
+
+  it('lets people set their own password', async () => {
+    const change = (current: string, password: string) =>
+      call('/password', olenaUser, undefined, { current, password })
+    const login = async (password: string) =>
+      (await call('/login', null, undefined, { email: 'olena@example.com', password })).status
+
+    expect((await change('wrong', 'new-password')).status).toBe(400)
+    expect((await change(PASSWORD, 'short')).status).toBe(400)
+    expect((await change(PASSWORD, 'new-password')).status).toBe(200)
+    expect([await login(PASSWORD), await login('new-password')]).toEqual([401, 200])
   })
 
   it('accepts only real push services', async () => {

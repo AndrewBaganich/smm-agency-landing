@@ -1,8 +1,11 @@
 import type { Metadata, Viewport } from 'next'
 
+import { Montserrat } from 'next/font/google'
 import React from 'react'
 
 import './app.css'
+
+const font = Montserrat({ subsets: ['latin', 'cyrillic'], variable: '--font-app' })
 
 export const metadata: Metadata = {
   title: 'Kachkovska CRM',
@@ -12,11 +15,17 @@ export const metadata: Metadata = {
   robots: { index: false },
 }
 
-export const viewport: Viewport = { themeColor: '#f7f4f1', viewportFit: 'cover' }
+export const viewport: Viewport = {
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#f5f4f6' },
+    { media: '(prefers-color-scheme: dark)', color: '#131113' },
+  ],
+  viewportFit: 'cover',
+}
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="uk">
+    <html className={font.variable} lang="uk">
       <body>{children}</body>
     </html>
   )

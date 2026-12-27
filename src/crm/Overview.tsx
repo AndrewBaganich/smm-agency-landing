@@ -6,6 +6,7 @@ import React from 'react'
 import type { User } from '@/payload-types'
 
 import { isAdmin } from '@/access/admin'
+import { isOffice } from '@/access/authenticated'
 import { OPEN_STATUSES } from '@/inquiries/statuses'
 import { addDays, dayToISO, kyivDay, nextMonth } from '@/payments/dates'
 import './Overview.scss'
@@ -40,7 +41,8 @@ const loadSums = async (payload: Payload, collection: 'expenses' | 'payments', w
   }
 }
 
-const moneyCards = async (payload: Payload, today: string): Promise<Card[]> => {
+/** Client payments for everyone who handles them, and payroll, taxes and profit for admins only. */
+const moneyCards = async (payload: Payload, today: string, all: boolean): Promise<Card[]> => {
   const start = dayToISO(`${today.slice(0, 8)}01`)
   const end = dayToISO(nextMonth(today, 1))
   const now = dayToISO(today)
@@ -59,7 +61,7 @@ const moneyCards = async (payload: Payload, today: string): Promise<Card[]> => {
     }),
   ])
 
-  return [
+  const clientCards: Card[] = [
     {
       title: 'Оплачено клієнтами цього місяця',
       value: money(income.paid),
@@ -79,6 +81,11 @@ const moneyCards = async (payload: Payload, today: string): Promise<Card[]> => {
       ]),
       alert: overdue.count > 0,
     },
+  ]
+  if (!all) return clientCards
+
+  return [
+    ...clientCards,
     {
       title: 'Сплатити протягом 7 днів',
       value: money(upcoming.total),
@@ -115,17 +122,18 @@ export const Overview = async ({ payload, user }: { payload: Payload; user?: Use
     count('tasks', { status: { not_equals: 'done' } }),
     count('tasks', { status: { not_equals: 'done' }, dueDate: { less_than: dayToISO(today) } }),
     count('clients', { status: { equals: 'active' } }),
-    isAdmin(user) ? moneyCards(payload, today) : [],
+    isOffice(user) ? moneyCards(payload, today, isAdmin(user)) : [],
   ])
 
+  const requests: Card = {
+    title: 'Нові заявки',
+    value: fresh,
+    note: `усього відкритих: ${open}`,
+    href: listURL('inquiries', [['status', 'equals', 'new']]),
+    alert: fresh > 0,
+  }
   const cards: Card[] = [
-    {
-      title: 'Нові заявки',
-      value: fresh,
-      note: `усього відкритих: ${open}`,
-      href: listURL('inquiries', [['status', 'equals', 'new']]),
-      alert: fresh > 0,
-    },
+    ...(isOffice(user) ? [requests] : []),
     {
       title: 'Незавершені задачі',
       value: tasks,

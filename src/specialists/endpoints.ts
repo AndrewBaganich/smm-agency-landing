@@ -1,9 +1,11 @@
 import type { Endpoint, PayloadRequest, Where } from 'payload'
 
 import { sql } from '@payloadcms/db-postgres'
+import { generatePayloadCookie } from 'payload/shared'
 
 import type { User } from '@/payload-types'
 
+import { isOffice } from '../access/authenticated'
 import { requestApproval } from '../tasks/approval'
 import { ownOnly } from './scope'
 
@@ -23,6 +25,59 @@ const appEndpoint = (
     const body = await req.json?.().catch(() => null)
     return run(req, req.user as User, body || {})
   },
+})
+
+/** The same, only for people who handle requests and payments. */
+const officeEndpoint: typeof appEndpoint = (path, run) =>
+  appEndpoint(path, async (req, user, body) =>
+    isOffice(user) ? run(req, user, body) : error('Немає доступу', 403),
+  )
+
+/** POST /api/app/login: without "Remember me" the login ends when the browser closes. */
+const login: Endpoint = {
+  path: '/app/login',
+  method: 'post',
+  handler: async (req) => {
+    const body = await req.json?.().catch(() => null)
+    const [email, password] = [text(body?.email, 200), body?.password]
+    if (!email || typeof password !== 'string') return error('Введіть пошту й пароль', 400)
+
+    const { payload } = req
+    const token = await payload.login({ collection: 'users', data: { email, password }, req }).then(
+      (result) => result.token,
+      () => null,
+    )
+    if (!token) return error('Пошта або пароль не підходять', 401)
+
+    const cookie = generatePayloadCookie({
+      collectionAuthConfig: payload.collections.users.config.auth,
+      cookiePrefix: payload.config.cookiePrefix,
+      token,
+    })
+    return Response.json(
+      { ok: true },
+      {
+        headers: { 'Set-Cookie': body.remember ? cookie : cookie.replace(/ ?Expires=[^;]*;?/, '') },
+      },
+    )
+  },
+}
+
+/** POST /api/app/password: people set their own password, so that the admin doesn't know it. */
+const changePassword = appEndpoint('/password', async ({ payload }, user, body) => {
+  const { current, password } = body
+  if (typeof current !== 'string' || typeof password !== 'string' || password.length < 8) {
+    return error('Новий пароль має містити щонайменше 8 символів', 400)
+  }
+  const data = { email: user.email, password: current }
+  const known = await payload.login({ collection: 'users', data }).then(
+    () => true,
+    () => false,
+  )
+  if (!known) return error('Поточний пароль не підходить', 400)
+
+  await payload.update({ collection: 'users', id: user.id, data: { password } })
+  return Response.json({ ok: true })
 })
 
 const findOwnTask = async ({ payload, routeParams }: PayloadRequest, user: User) => {
@@ -60,35 +115,54 @@ const askApproval = appEndpoint('/tasks/:id/approval', async (req, user) => {
 })
 
 /** POST /api/app/inquiries/:id/take: takes a new request that nobody has taken yet. */
-const takeInquiry = appEndpoint('/inquiries/:id/take', async ({ payload, routeParams }, user) => {
-  const id = Number(routeParams?.id) || 0
-  // One statement, so that only one of two people who tap at once gets the request
-  const { rows } = await payload.db.drizzle.execute(sql`
+const takeInquiry = officeEndpoint(
+  '/inquiries/:id/take',
+  async ({ payload, routeParams }, user) => {
+    const id = Number(routeParams?.id) || 0
+    // One statement, so that only one of two people who tap at once gets the request
+    const { rows } = await payload.db.drizzle.execute(sql`
     UPDATE "inquiries" SET "status" = 'in-progress', "taken_by_id" = ${user.id}
     WHERE "id" = ${id} AND "status" = 'new' RETURNING "id"`)
-  if (rows.length === 0) return error('Цю заявку вже взяли', 409)
+    if (rows.length === 0) return error('Цю заявку вже взяли', 409)
 
-  // Saved the usual way too, so that the message in the team group shows who took it
-  await payload.update({
-    collection: 'inquiries',
-    id,
-    data: { status: 'in-progress', owner: user.name || user.email },
-  })
-  return Response.json({ ok: true })
-})
+    // Saved the usual way too, so that the message in the team group shows who took it
+    await payload.update({
+      collection: 'inquiries',
+      id,
+      data: { status: 'in-progress', owner: user.name || user.email },
+    })
+    return Response.json({ ok: true })
+  },
+)
 
 /** POST /api/app/inquiries/:id/close: closes a request that this person took. */
-const closeInquiry = appEndpoint('/inquiries/:id/close', async ({ payload, routeParams }, user) => {
+const closeInquiry = officeEndpoint(
+  '/inquiries/:id/close',
+  async ({ payload, routeParams }, user) => {
+    const { docs } = await payload.update({
+      collection: 'inquiries',
+      where: {
+        id: { equals: Number(routeParams?.id) || 0 },
+        status: { in: ['in-progress', 'proposal'] },
+        takenBy: { equals: user.id },
+      },
+      data: { status: 'closed' },
+    })
+    return docs.length ? Response.json({ ok: true }) : error('Заявку не знайдено', 404)
+  },
+)
+
+/** POST /api/app/payments/:id: marks a client's payment as paid, or takes that back. */
+const updatePayment = officeEndpoint('/payments/:id', async ({ payload, routeParams }, _, body) => {
+  const { status } = body
+  if (status !== 'paid' && status !== 'unpaid') return error('Невідомий статус', 400)
+
   const { docs } = await payload.update({
-    collection: 'inquiries',
-    where: {
-      id: { equals: Number(routeParams?.id) || 0 },
-      status: { in: ['in-progress', 'proposal'] },
-      takenBy: { equals: user.id },
-    },
-    data: { status: 'closed' },
+    collection: 'payments',
+    where: { id: { equals: Number(routeParams?.id) || 0 }, status: { not_equals: 'cancelled' } },
+    data: { status },
   })
-  return docs.length ? Response.json({ ok: true }) : error('Заявку не знайдено', 404)
+  return docs.length ? Response.json({ ok: true }) : error('Платіж не знайдено', 404)
 })
 
 const PUSH_HOSTS =
@@ -126,10 +200,13 @@ const unsubscribe = appEndpoint('/push/off', async ({ payload }, user, body) => 
 })
 
 export const appEndpoints = [
+  login,
+  changePassword,
   updateTask,
   askApproval,
   takeInquiry,
   closeInquiry,
+  updatePayment,
   subscribe,
   unsubscribe,
 ]

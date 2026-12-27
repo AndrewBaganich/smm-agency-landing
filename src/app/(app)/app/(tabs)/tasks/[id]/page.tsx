@@ -1,4 +1,3 @@
-import Link from 'next/link'
 import React from 'react'
 
 import type { Client } from '@/payload-types'
@@ -6,8 +5,9 @@ import type { Client } from '@/payload-types'
 import { appSession } from '@/specialists/session'
 import { ownOnly } from '@/specialists/scope'
 import { ActionButton } from '@/specialists/ui/ActionButton'
+import { Back } from '@/specialists/ui/Back'
 import { TaskForm } from '@/specialists/ui/TaskForm'
-import { TaskMeta } from '@/specialists/ui/TaskList'
+import { TaskChips } from '@/specialists/ui/TaskList'
 
 export default async function TaskPage({ params }: { params: Promise<{ id: string }> }) {
   const { payload, user } = await appSession()
@@ -27,12 +27,11 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
 
   return (
     <>
-      <p className="meta">
-        <Link href="/app">Усі задачі</Link>
-      </p>
+      <Back href="/app">Задачі</Back>
       <h1>{task.title}</h1>
-      <TaskMeta task={task} />
-      {task.notes && <p className="text">{task.notes}</p>}
+      {client && <p className="meta">{client.name}</p>}
+      <TaskChips task={task} />
+      {task.notes && <p className="card text">{task.notes}</p>}
       <div className="actions">
         {status !== 'done' && (
           <ActionButton body={{ status: 'done' }} path={path}>
@@ -40,12 +39,12 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
           </ActionButton>
         )}
         {status === 'todo' && (
-          <ActionButton body={{ status: 'doing' }} path={path} plain>
+          <ActionButton body={{ status: 'doing' }} className="plain" path={path}>
             Беру в роботу
           </ActionButton>
         )}
         {status === 'done' && (
-          <ActionButton body={{ status: 'doing' }} path={path} plain>
+          <ActionButton body={{ status: 'doing' }} className="plain" path={path}>
             Повернути в роботу
           </ActionButton>
         )}

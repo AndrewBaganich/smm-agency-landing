@@ -3,13 +3,13 @@ import type { CollectionConfig } from 'payload'
 import { APIError } from 'payload'
 
 import { admin, adminField } from '../access/admin'
-import { authenticated } from '../access/authenticated'
+import { adminUsers, office } from '../access/authenticated'
 import { createGroupLink, unlinkGroup } from '../clients/endpoints'
 
 export const Clients: CollectionConfig = {
   slug: 'clients',
   labels: { singular: 'Клієнт', plural: 'Клієнти' },
-  access: { create: admin, delete: admin, read: authenticated, update: admin },
+  access: { create: office, delete: admin, read: adminUsers, update: office },
   admin: {
     defaultColumns: ['name', 'telegramChatTitle', 'manager', 'status', 'contact'],
     group: 'CRM',

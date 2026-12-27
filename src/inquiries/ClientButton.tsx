@@ -5,6 +5,8 @@ import React, { useState } from 'react'
 
 import type { User } from '@/payload-types'
 
+import { isOffice } from '@/access/authenticated'
+
 /** Turns a saved inquiry into a client and opens that client. */
 export const ClientButton: React.FC = () => {
   const { id } = useDocumentInfo()
@@ -14,7 +16,7 @@ export const ClientButton: React.FC = () => {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
-  if (!id || user?.role !== 'admin') return null
+  if (!id || !isOffice(user)) return null
 
   const create = async () => {
     setBusy(true)

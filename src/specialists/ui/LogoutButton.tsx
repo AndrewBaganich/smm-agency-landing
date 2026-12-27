@@ -17,7 +17,7 @@ export const LogoutButton = () => {
   }
 
   return (
-    <button onClick={logout} type="button">
+    <button className="plain" onClick={logout} type="button">
       Вийти
     </button>
   )

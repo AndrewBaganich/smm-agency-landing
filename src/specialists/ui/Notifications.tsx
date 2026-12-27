@@ -44,9 +44,6 @@ export const Notifications = ({ publicKey }: { publicKey: string }) => {
 
   useEffect(() => {
     const check = async () => {
-      // Keeps people logged in while they use the app
-      void fetch('/api/users/refresh-token', { method: 'POST' }).catch(() => null)
-
       const state = currentState()
       if (state !== 'off' || Notification.permission !== 'granted') return setState(state)
       await subscribe(publicKey).then(
@@ -79,7 +76,7 @@ export const Notifications = ({ publicKey }: { publicKey: string }) => {
     <section className="notice">
       {state === 'off' && (
         <>
-          <p>Отримуйте на телефон нові задачі, заявки та нагадування.</p>
+          <p>Отримуйте нові задачі та нагадування на телефон.</p>
           <button disabled={busy} onClick={enable} type="button">
             Увімкнути сповіщення
           </button>

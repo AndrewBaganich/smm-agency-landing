@@ -1,6 +1,6 @@
 import type { Endpoint, Payload } from 'payload'
 
-import { isAdmin } from '../access/admin'
+import { isOffice } from '../access/authenticated'
 
 const digits = (phone?: string | null) => (phone || '').replace(/\D/g, '').slice(-9)
 
@@ -18,8 +18,8 @@ export const createClient: Endpoint = {
   path: '/:id/client',
   method: 'post',
   handler: async ({ payload, routeParams, user }) => {
-    if (!isAdmin(user)) {
-      return Response.json({ error: 'Потрібні права адміністратора' }, { status: 401 })
+    if (!isOffice(user)) {
+      return Response.json({ error: 'Потрібні права менеджера' }, { status: 401 })
     }
 
     const id = Number(routeParams?.id)

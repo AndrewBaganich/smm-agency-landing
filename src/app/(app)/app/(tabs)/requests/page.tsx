@@ -1,25 +1,33 @@
+import { Inbox } from 'lucide-react'
 import React from 'react'
 
 import type { Inquiry } from '@/payload-types'
 
 import { CHANNELS } from '@/inquiries/statuses'
-import { appSession } from '@/specialists/session'
+import { officeSession } from '@/specialists/session'
 import { ActionButton } from '@/specialists/ui/ActionButton'
+import { Empty } from '@/specialists/ui/Empty'
+import { PageTop } from '@/specialists/ui/PageTop'
+import { Phone } from '@/specialists/ui/Phone'
 
 const Details = ({ name, phone, contact, message, channel }: Inquiry) => (
-  <div>
+  <>
     <p className="title">{name}</p>
-    <p className="meta">
-      {CHANNELS[channel]}
-      {contact && ` · ${contact}`}
-    </p>
-    {phone && <a href={`tel:${phone.replace(/[^+\d]/g, '')}`}>{phone}</a>}
+    <div className="chips">
+      <span className="chip active">{CHANNELS[channel]}</span>
+      {contact && <span className="chip">{contact}</span>}
+    </div>
     {message && <p className="text">{message}</p>}
-  </div>
+    {phone && (
+      <div className="actions">
+        <Phone number={phone} />
+      </div>
+    )}
+  </>
 )
 
 export default async function RequestsPage() {
-  const { payload, user } = await appSession()
+  const { payload, user } = await officeSession()
   const { docs } = await payload.find({
     collection: 'inquiries',
     where: {
@@ -37,14 +45,18 @@ export default async function RequestsPage() {
 
   return (
     <>
-      <h1>Заявки</h1>
-      {fresh.length === 0 && <p className="empty">Нових заявок немає.</p>}
+      <PageTop title="Заявки" />
+      {fresh.length === 0 && <Empty icon={Inbox}>Нових заявок немає.</Empty>}
       {fresh.length > 0 && (
         <ul className="list">
           {fresh.map((inquiry) => (
-            <li className="stack" key={inquiry.id}>
+            <li className="card" key={inquiry.id}>
               <Details {...inquiry} />
-              <ActionButton path={`/app/inquiries/${inquiry.id}/take`}>Беру в роботу</ActionButton>
+              <div className="actions">
+                <ActionButton path={`/app/inquiries/${inquiry.id}/take`}>
+                  Беру в роботу
+                </ActionButton>
+              </div>
             </li>
           ))}
         </ul>
@@ -54,11 +66,13 @@ export default async function RequestsPage() {
           <h2>Мої в роботі</h2>
           <ul className="list">
             {mine.map((inquiry) => (
-              <li className="stack" key={inquiry.id}>
+              <li className="card" key={inquiry.id}>
                 <Details {...inquiry} />
-                <ActionButton path={`/app/inquiries/${inquiry.id}/close`} plain>
-                  Закрити заявку
-                </ActionButton>
+                <div className="actions">
+                  <ActionButton className="plain" path={`/app/inquiries/${inquiry.id}/close`}>
+                    Закрити заявку
+                  </ActionButton>
+                </div>
               </li>
             ))}
           </ul>

@@ -2,26 +2,29 @@
 
 import React, { useState } from 'react'
 
+import { post } from './post'
+
 export const LoginForm = () => {
-  const [error, setError] = useState('')
+  const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
   const login = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
+    const remember = form.has('remember')
     setBusy(true)
-    try {
-      const response = await fetch('/api/users/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: form.get('email'), password: form.get('password') }),
-      })
-      if (response.ok) return window.location.replace('/app')
-      setError('Пошта або пароль не підходять.')
-    } catch {
-      setError('Немає зв’язку. Спробуйте ще раз.')
+    const problem = await post('/app/login', {
+      email: form.get('email'),
+      password: form.get('password'),
+      remember,
+    })
+    if (problem) {
+      setError(problem)
+      setBusy(false)
+      return
     }
-    setBusy(false)
+    localStorage.setItem('remember', remember ? 'yes' : 'no')
+    window.location.replace('/app')
   }
 
   return (
@@ -34,16 +37,18 @@ export const LoginForm = () => {
         Пароль
         <input autoComplete="current-password" name="password" required type="password" />
       </label>
+      <label className="remember">
+        <input defaultChecked name="remember" type="checkbox" />
+        Запам’ятати мене
+      </label>
       {error && (
         <p className="error" role="alert">
           {error}
         </p>
       )}
-      <div className="actions">
-        <button disabled={busy} type="submit">
-          Увійти
-        </button>
-      </div>
+      <button disabled={busy} type="submit">
+        Увійти
+      </button>
     </form>
   )
 }

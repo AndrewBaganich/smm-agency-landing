@@ -245,7 +245,11 @@ In the team group, `/requests` lists open inquiries, `/payments` lists unpaid pa
 The CRM part of the admin starts with an overview. Chats with clients stay in Telegram, the site doesn't store them.
 
 - **Tasks:** `/task text` in a client's group or the team group adds a task, and so does answering a message with `/task`. It goes to the client's SMM specialist. A task with a text or link for the client can be sent to the client's group for approval.
-- **App for specialists (`/app`):** an installable web app with a person's own tasks, shoots and clients, and new requests. In Users, create a login with the role "Спеціаліст" and choose who it is in the team. Such a login can't open the admin, payments or expenses. Notifications arrive for new tasks, shoots, requests and client approvals, with a list of due tasks every morning at 07:00 UTC. On iPhone they need iOS 16.4 and the app on the Home Screen. The notification keys are made from `PAYLOAD_SECRET`, so after changing it people have to open the app once.
+- **App for the team (`/app`):** an installable web app. Everyone has their own email and password, created in Users, and can change the password in the app.
+  - **SMM-спеціаліст** sees only their own tasks, shoots and clients, chosen by the team member in their login. They can't open the admin, requests or payments.
+  - **Менеджер** handles requests and payments, in the app and in the admin, but not payroll, taxes or the site's content.
+  - Notifications arrive for tasks, shoots and approvals, and for managers and admins also about requests and payments. Lists of what is due come every morning at 07:00 UTC. On iPhone they need iOS 16.4 and the app on the Home Screen. The notification keys are made from `PAYLOAD_SECRET`, so after changing it people have to open the app once.
+  - The Telegram team group shows requests and payments, so only managers and admins should be in it.
 - **Shoots:** the day before, at 13:00 UTC, the bot reminds the client's group (can be turned off per shoot) and the app reminds the people who take part.
 - **Weekly content plan:** choose a day on the client's page. Every week on that day, the client's specialist gets the task to plan the next week.
 - **Morning summary:** at 07:00 UTC the team group gets new inquiries, next steps, tasks and client payments that are due. `/today` shows it at any time.

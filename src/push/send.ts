@@ -57,5 +57,6 @@ const send = async (payload: Payload, where: Where, notice: Notice) => {
 export const notifyMember = (payload: Payload, member: number, notice: Notice) =>
   send(payload, { 'user.member': { equals: member } }, notice)
 
-/** Notifies everyone who uses the app. */
-export const notifyEveryone = (payload: Payload, notice: Notice) => send(payload, {}, notice)
+/** Notifies the people who handle requests and payments. */
+export const notifyOffice = (payload: Payload, notice: Notice) =>
+  send(payload, { 'user.role': { in: ['admin', 'manager'] } }, notice)

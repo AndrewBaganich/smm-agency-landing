@@ -1,7 +1,7 @@
 import type { CollectionConfig } from 'payload'
 
 import { admin } from '../access/admin'
-import { authenticated } from '../access/authenticated'
+import { isOffice, office } from '../access/authenticated'
 import { inquiriesCron } from '../inquiries/cron'
 import { createClient } from '../inquiries/client'
 import { CHANNELS, INQUIRY_STATUSES } from '../inquiries/statuses'
@@ -16,15 +16,16 @@ export const Inquiries: CollectionConfig = {
   labels: { singular: 'Заявка', plural: 'Заявки' },
   access: {
     // The site form adds its own through the submit endpoint, people add the rest by hand
-    create: authenticated,
+    create: office,
     delete: admin,
-    read: authenticated,
-    update: authenticated,
+    read: office,
+    update: office,
   },
   admin: {
     defaultColumns: ['name', 'status', 'owner', 'channel', 'nextStepAt', 'createdAt'],
     components: { beforeListTable: ['@/inquiries/Pipeline#Pipeline'] },
     group: 'CRM',
+    hidden: ({ user }) => !isOffice(user),
     useAsTitle: 'name',
   },
   endpoints: [submitInquiry, inquiriesCron, createClient],
