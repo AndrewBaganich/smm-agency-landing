@@ -49,6 +49,18 @@ const nextConfig: NextConfig = {
   },
   reactStrictMode: true,
   redirects,
+  // 'self' and not 'none', because the admin shows its live preview in a frame
+  headers: async () => [
+    {
+      source: '/:path*',
+      headers: [
+        { key: 'Content-Security-Policy', value: "frame-ancestors 'self'" },
+        { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+        { key: 'X-Content-Type-Options', value: 'nosniff' },
+        { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+      ],
+    },
+  ],
   turbopack: {
     root: path.resolve(dirname),
   },

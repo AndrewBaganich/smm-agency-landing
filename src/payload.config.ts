@@ -97,6 +97,8 @@ export default buildConfig({
   endpoints: [...telegramEndpoints, ...appEndpoints],
   cors: [getServerSideURL()].filter(Boolean),
   globals: [Header, Footer],
+  // Nothing uses it, so it is closed
+  graphQL: { disable: true },
   plugins: [...plugins, adminDefaults],
   secret: process.env.PAYLOAD_SECRET,
   sharp,

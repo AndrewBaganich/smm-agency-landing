@@ -169,7 +169,9 @@ test.describe('CRM and team app', () => {
     if (process.env.STORAGE_VERCEL_BLOB_BASE_URL) {
       expect(blob.uploads).toHaveLength(1)
       expect(blob.uploads[0].fromBrowser).toBe(true)
-      expect(blob.uploads[0].pathname).toMatch(/-[0-9a-f]{30}\.jpg$/)
+      expect(blob.uploads[0].pathname).toMatch(
+        /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\/.+\.jpg$/,
+      )
     }
   })
 

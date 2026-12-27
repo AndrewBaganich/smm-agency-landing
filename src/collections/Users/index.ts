@@ -20,7 +20,10 @@ export const Users: CollectionConfig = {
     useAsTitle: 'name',
   },
   // For "Remember me" in the app. Without it, the login ends when the browser closes.
-  auth: { tokenExpiration: 30 * 24 * 60 * 60 },
+  auth: {
+    tokenExpiration: 30 * 24 * 60 * 60,
+    cookies: { sameSite: 'Lax', secure: Boolean(process.env.VERCEL) },
+  },
   hooks: {
     beforeDelete: [
       async ({ id, req }) => {

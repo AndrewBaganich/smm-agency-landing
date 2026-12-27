@@ -14,4 +14,15 @@ test.describe('Frontend', () => {
     const heading = page.locator('h1').first()
     await expect(heading).toHaveText('Kachkovska Agency')
   })
+
+  test('is protected from other sites', async ({ request }) => {
+    const headers = (await request.get('http://localhost:3000')).headers()
+    expect(headers['content-security-policy']).toBe("frame-ancestors 'self'")
+    expect(headers['x-content-type-options']).toBe('nosniff')
+
+    const graphql = await request.post('http://localhost:3000/api/graphql', {
+      data: { query: '{ __typename }' },
+    })
+    expect(graphql.ok()).toBe(false)
+  })
 })
