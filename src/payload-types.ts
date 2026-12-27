@@ -71,6 +71,7 @@ export interface Config {
     clients: Client;
     tasks: Task;
     shoots: Shoot;
+    references: Reference;
     messages: Message;
     payments: Payment;
     expenses: Expense;
@@ -110,6 +111,7 @@ export interface Config {
     clients: ClientsSelect<false> | ClientsSelect<true>;
     tasks: TasksSelect<false> | TasksSelect<true>;
     shoots: ShootsSelect<false> | ShootsSelect<true>;
+    references: ReferencesSelect<false> | ReferencesSelect<true>;
     messages: MessagesSelect<false> | MessagesSelect<true>;
     payments: PaymentsSelect<false> | PaymentsSelect<true>;
     expenses: ExpensesSelect<false> | ExpensesSelect<true>;
@@ -467,6 +469,14 @@ export interface Shoot {
    * Лише для команди.
    */
   notes?: string | null;
+  references?: (number | Reference)[] | null;
+  props?:
+    | {
+        name: string;
+        ready?: boolean | null;
+        id?: string | null;
+      }[]
+    | null;
   status: 'planned' | 'done' | 'cancelled';
   /**
    * Бот напише в групу клієнта напередодні, близько 15–16 години.
@@ -475,6 +485,25 @@ export interface Shoot {
   remindedFor?: string | null;
   updatedAt: string;
   createdAt: string;
+}
+/**
+ * Фото (JPEG, PNG, WebP, GIF) або відео (MP4, MOV, WebM) до 100 МБ.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "references".
+ */
+export interface Reference {
+  id: number;
+  caption?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1386,6 +1415,10 @@ export interface PayloadLockedDocument {
         value: number | Shoot;
       } | null)
     | ({
+        relationTo: 'references';
+        value: number | Reference;
+      } | null)
+    | ({
         relationTo: 'messages';
         value: number | Message;
       } | null)
@@ -1582,11 +1615,35 @@ export interface ShootsSelect<T extends boolean = true> {
   place?: T;
   people?: T;
   notes?: T;
+  references?: T;
+  props?:
+    | T
+    | {
+        name?: T;
+        ready?: T;
+        id?: T;
+      };
   status?: T;
   remindClient?: T;
   remindedFor?: T;
   updatedAt?: T;
   createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "references_select".
+ */
+export interface ReferencesSelect<T extends boolean = true> {
+  caption?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

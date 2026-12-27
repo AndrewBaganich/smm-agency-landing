@@ -737,6 +737,95 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.shoots_props": {
+      "name": "shoots_props",
+      "schema": "",
+      "columns": {
+        "_order": {
+          "name": "_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "_parent_id": {
+          "name": "_parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "varchar",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ready": {
+          "name": "ready",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        }
+      },
+      "indexes": {
+        "shoots_props_order_idx": {
+          "name": "shoots_props_order_idx",
+          "columns": [
+            {
+              "expression": "_order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "shoots_props_parent_id_idx": {
+          "name": "shoots_props_parent_id_idx",
+          "columns": [
+            {
+              "expression": "_parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "shoots_props_parent_id_fk": {
+          "name": "shoots_props_parent_id_fk",
+          "tableFrom": "shoots_props",
+          "tableTo": "shoots",
+          "columnsFrom": [
+            "_parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.shoots": {
       "name": "shoots",
       "schema": "",
@@ -929,6 +1018,12 @@
           "type": "integer",
           "primaryKey": false,
           "notNull": false
+        },
+        "references_id": {
+          "name": "references_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -991,6 +1086,21 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "shoots_rels_references_id_idx": {
+          "name": "shoots_rels_references_id_idx",
+          "columns": [
+            {
+              "expression": "references_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -1019,8 +1129,148 @@
           ],
           "onDelete": "cascade",
           "onUpdate": "no action"
+        },
+        "shoots_rels_references_fk": {
+          "name": "shoots_rels_references_fk",
+          "tableFrom": "shoots_rels",
+          "tableTo": "references",
+          "columnsFrom": [
+            "references_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.references": {
+      "name": "references",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "caption": {
+          "name": "caption",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "url": {
+          "name": "url",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "thumbnail_u_r_l": {
+          "name": "thumbnail_u_r_l",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "filename": {
+          "name": "filename",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "mime_type": {
+          "name": "mime_type",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "filesize": {
+          "name": "filesize",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "width": {
+          "name": "width",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "height": {
+          "name": "height",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "references_updated_at_idx": {
+          "name": "references_updated_at_idx",
+          "columns": [
+            {
+              "expression": "updated_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "references_created_at_idx": {
+          "name": "references_created_at_idx",
+          "columns": [
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "references_filename_idx": {
+          "name": "references_filename_idx",
+          "columns": [
+            {
+              "expression": "filename",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
@@ -12024,6 +12274,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "references_id": {
+          "name": "references_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
         "messages_id": {
           "name": "messages_id",
           "type": "integer",
@@ -12229,6 +12485,21 @@
           "columns": [
             {
               "expression": "shoots_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "payload_locked_documents_rels_references_id_idx": {
+          "name": "payload_locked_documents_rels_references_id_idx",
+          "columns": [
+            {
+              "expression": "references_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -12569,6 +12840,19 @@
           "tableTo": "shoots",
           "columnsFrom": [
             "shoots_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "payload_locked_documents_rels_references_fk": {
+          "name": "payload_locked_documents_rels_references_fk",
+          "tableFrom": "payload_locked_documents_rels",
+          "tableTo": "references",
+          "columnsFrom": [
+            "references_id"
           ],
           "columnsTo": [
             "id"
@@ -14141,6 +14425,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "2862a996-a610-4006-844d-d2199c4ff1b8",
+  "id": "7c22020f-5f8a-4ff1-9287-ceeedd402952",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

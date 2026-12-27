@@ -250,7 +250,7 @@ The CRM part of the admin starts with an overview. Chats with clients stay in Te
   - **Менеджер** handles requests and payments, in the app and in the admin, but not payroll, taxes or the site's content.
   - Notifications arrive for tasks, shoots and approvals, and for managers and admins also about requests and payments. Lists of what is due come every morning at 07:00 UTC. On iPhone they need iOS 16.4 and the app on the Home Screen. The notification keys are made from `PAYLOAD_SECRET`, so after changing it people have to open the app once.
   - The Telegram team group shows requests and payments, so only managers and admins should be in it.
-- **Shoots:** the day before, at 13:00 UTC, the bot reminds the client's group (can be turned off per shoot) and the app reminds the people who take part.
+- **Shoots:** the day before, at 13:00 UTC, the bot reminds the client's group (can be turned off per shoot) and the app reminds the people who take part. A shoot has a list of props to tick off and photo or video references, which only the people on it and the office can open. References take up to 100 MB each and 600 MB together, because they share Vercel Blob with the site's images and the free plan blocks the whole store above 1 GB.
 - **Weekly content plan:** choose a day on the client's page. Every week on that day, the client's specialist gets the task to plan the next week.
 - **Morning summary:** at 07:00 UTC the team group gets new inquiries, next steps, tasks and client payments that are due. `/today` shows it at any time.
 - **Sales pipeline:** above the list of inquiries. Those from Instagram, calls or referrals are added by hand. "Зробити клієнтом" turns one into a client.

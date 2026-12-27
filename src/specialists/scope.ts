@@ -17,3 +17,10 @@ export const ownOnly = (user: User, field: 'assignee' | 'manager' | 'people'): W
   if (!member && isAdmin(user)) return {}
   return { [field]: { in: [member ?? 0] } }
 }
+
+/** Shoots that the person takes part in, and all shoots of their own clients. */
+export const ownShoots = (user: User): Where => {
+  const member = memberOf(user)
+  if (!member && isAdmin(user)) return {}
+  return { or: [{ people: { in: [member ?? 0] } }, { 'client.manager': { equals: member ?? 0 } }] }
+}

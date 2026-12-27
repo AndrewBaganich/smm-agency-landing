@@ -1,7 +1,7 @@
 import * as migration_20261227_102459_initial from './20261227_102459_initial'
 import * as migration_20261227_102628_inquiries_and_roles from './20261227_102628_inquiries_and_roles'
 import * as migration_20261227_120038_clients_and_payments from './20261227_120038_clients_and_payments'
-import * as migration_20261227_134416_crm from './20261227_134416_crm'
+import * as migration_20261227_134656_crm from './20261227_134656_crm'
 
 export const migrations = [
   {
@@ -20,8 +20,8 @@ export const migrations = [
     name: '20261227_120038_clients_and_payments',
   },
   {
-    up: migration_20261227_134416_crm.up,
-    down: migration_20261227_134416_crm.down,
-    name: '20261227_134416_crm',
+    up: migration_20261227_134656_crm.up,
+    down: migration_20261227_134656_crm.down,
+    name: '20261227_134656_crm',
   },
 ]

@@ -74,6 +74,34 @@ export const Shoots: CollectionConfig = {
       admin: { description: 'Лише для команди.' },
     },
     {
+      name: 'references',
+      label: 'Референси (фото й відео)',
+      type: 'upload',
+      relationTo: 'references',
+      hasMany: true,
+    },
+    {
+      name: 'props',
+      label: 'Реквізит',
+      labels: { singular: 'Предмет', plural: 'Реквізит' },
+      type: 'array',
+      fields: [
+        {
+          type: 'row',
+          fields: [
+            { name: 'name', label: 'Що потрібно', type: 'text', required: true },
+            {
+              name: 'ready',
+              label: 'Готово',
+              type: 'checkbox',
+              defaultValue: false,
+              admin: { style: { alignSelf: 'center' } },
+            },
+          ],
+        },
+      ],
+    },
+    {
       name: 'status',
       label: 'Статус',
       type: 'select',

@@ -24,6 +24,7 @@ import { Clients } from './collections/Clients'
 import { Payments } from './collections/Payments'
 import { Messages } from './collections/Messages'
 import { PushSubscriptions } from './collections/PushSubscriptions'
+import { References } from './collections/References'
 import { Shoots } from './collections/Shoots'
 import { Tasks } from './collections/Tasks'
 import { Expenses } from './collections/Expenses'
@@ -78,6 +79,7 @@ export default buildConfig({
     Clients,
     Tasks,
     Shoots,
+    References,
     Messages,
     Payments,
     Expenses,

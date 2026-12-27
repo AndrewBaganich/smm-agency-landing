@@ -31,6 +31,14 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   	"created_at" timestamp(3) with time zone DEFAULT now() NOT NULL
   );
   
+  CREATE TABLE "shoots_props" (
+  	"_order" integer NOT NULL,
+  	"_parent_id" integer NOT NULL,
+  	"id" varchar PRIMARY KEY NOT NULL,
+  	"name" varchar NOT NULL,
+  	"ready" boolean DEFAULT false
+  );
+  
   CREATE TABLE "shoots" (
   	"id" serial PRIMARY KEY NOT NULL,
   	"title" varchar NOT NULL,
@@ -50,7 +58,22 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   	"order" integer,
   	"parent_id" integer NOT NULL,
   	"path" varchar NOT NULL,
-  	"team_id" integer
+  	"team_id" integer,
+  	"references_id" integer
+  );
+  
+  CREATE TABLE "references" (
+  	"id" serial PRIMARY KEY NOT NULL,
+  	"caption" varchar,
+  	"updated_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
+  	"created_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
+  	"url" varchar,
+  	"thumbnail_u_r_l" varchar,
+  	"filename" varchar,
+  	"mime_type" varchar,
+  	"filesize" numeric,
+  	"width" numeric,
+  	"height" numeric
   );
   
   CREATE TABLE "messages" (
@@ -120,14 +143,17 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   ALTER TABLE "payments" ADD COLUMN "share_value" numeric;
   ALTER TABLE "payload_locked_documents_rels" ADD COLUMN "tasks_id" integer;
   ALTER TABLE "payload_locked_documents_rels" ADD COLUMN "shoots_id" integer;
+  ALTER TABLE "payload_locked_documents_rels" ADD COLUMN "references_id" integer;
   ALTER TABLE "payload_locked_documents_rels" ADD COLUMN "messages_id" integer;
   ALTER TABLE "payload_locked_documents_rels" ADD COLUMN "expenses_id" integer;
   ALTER TABLE "payload_locked_documents_rels" ADD COLUMN "push_subscriptions_id" integer;
   ALTER TABLE "tasks" ADD CONSTRAINT "tasks_client_id_clients_id_fk" FOREIGN KEY ("client_id") REFERENCES "public"."clients"("id") ON DELETE set null ON UPDATE no action;
   ALTER TABLE "tasks" ADD CONSTRAINT "tasks_assignee_id_team_id_fk" FOREIGN KEY ("assignee_id") REFERENCES "public"."team"("id") ON DELETE set null ON UPDATE no action;
+  ALTER TABLE "shoots_props" ADD CONSTRAINT "shoots_props_parent_id_fk" FOREIGN KEY ("_parent_id") REFERENCES "public"."shoots"("id") ON DELETE cascade ON UPDATE no action;
   ALTER TABLE "shoots" ADD CONSTRAINT "shoots_client_id_clients_id_fk" FOREIGN KEY ("client_id") REFERENCES "public"."clients"("id") ON DELETE set null ON UPDATE no action;
   ALTER TABLE "shoots_rels" ADD CONSTRAINT "shoots_rels_parent_fk" FOREIGN KEY ("parent_id") REFERENCES "public"."shoots"("id") ON DELETE cascade ON UPDATE no action;
   ALTER TABLE "shoots_rels" ADD CONSTRAINT "shoots_rels_team_fk" FOREIGN KEY ("team_id") REFERENCES "public"."team"("id") ON DELETE cascade ON UPDATE no action;
+  ALTER TABLE "shoots_rels" ADD CONSTRAINT "shoots_rels_references_fk" FOREIGN KEY ("references_id") REFERENCES "public"."references"("id") ON DELETE cascade ON UPDATE no action;
   ALTER TABLE "messages_rels" ADD CONSTRAINT "messages_rels_parent_fk" FOREIGN KEY ("parent_id") REFERENCES "public"."messages"("id") ON DELETE cascade ON UPDATE no action;
   ALTER TABLE "messages_rels" ADD CONSTRAINT "messages_rels_clients_fk" FOREIGN KEY ("clients_id") REFERENCES "public"."clients"("id") ON DELETE cascade ON UPDATE no action;
   ALTER TABLE "expenses" ADD CONSTRAINT "expenses_employee_id_team_id_fk" FOREIGN KEY ("employee_id") REFERENCES "public"."team"("id") ON DELETE set null ON UPDATE no action;
@@ -141,6 +167,8 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   CREATE UNIQUE INDEX "tasks_auto_key_idx" ON "tasks" USING btree ("auto_key");
   CREATE INDEX "tasks_updated_at_idx" ON "tasks" USING btree ("updated_at");
   CREATE INDEX "tasks_created_at_idx" ON "tasks" USING btree ("created_at");
+  CREATE INDEX "shoots_props_order_idx" ON "shoots_props" USING btree ("_order");
+  CREATE INDEX "shoots_props_parent_id_idx" ON "shoots_props" USING btree ("_parent_id");
   CREATE INDEX "shoots_client_idx" ON "shoots" USING btree ("client_id");
   CREATE INDEX "shoots_starts_at_idx" ON "shoots" USING btree ("starts_at");
   CREATE INDEX "shoots_updated_at_idx" ON "shoots" USING btree ("updated_at");
@@ -149,6 +177,10 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   CREATE INDEX "shoots_rels_parent_idx" ON "shoots_rels" USING btree ("parent_id");
   CREATE INDEX "shoots_rels_path_idx" ON "shoots_rels" USING btree ("path");
   CREATE INDEX "shoots_rels_team_id_idx" ON "shoots_rels" USING btree ("team_id");
+  CREATE INDEX "shoots_rels_references_id_idx" ON "shoots_rels" USING btree ("references_id");
+  CREATE INDEX "references_updated_at_idx" ON "references" USING btree ("updated_at");
+  CREATE INDEX "references_created_at_idx" ON "references" USING btree ("created_at");
+  CREATE UNIQUE INDEX "references_filename_idx" ON "references" USING btree ("filename");
   CREATE INDEX "messages_updated_at_idx" ON "messages" USING btree ("updated_at");
   CREATE INDEX "messages_created_at_idx" ON "messages" USING btree ("created_at");
   CREATE INDEX "messages_rels_order_idx" ON "messages_rels" USING btree ("order");
@@ -172,6 +204,7 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   ALTER TABLE "payments" ADD CONSTRAINT "payments_partner_id_team_id_fk" FOREIGN KEY ("partner_id") REFERENCES "public"."team"("id") ON DELETE set null ON UPDATE no action;
   ALTER TABLE "payload_locked_documents_rels" ADD CONSTRAINT "payload_locked_documents_rels_tasks_fk" FOREIGN KEY ("tasks_id") REFERENCES "public"."tasks"("id") ON DELETE cascade ON UPDATE no action;
   ALTER TABLE "payload_locked_documents_rels" ADD CONSTRAINT "payload_locked_documents_rels_shoots_fk" FOREIGN KEY ("shoots_id") REFERENCES "public"."shoots"("id") ON DELETE cascade ON UPDATE no action;
+  ALTER TABLE "payload_locked_documents_rels" ADD CONSTRAINT "payload_locked_documents_rels_references_fk" FOREIGN KEY ("references_id") REFERENCES "public"."references"("id") ON DELETE cascade ON UPDATE no action;
   ALTER TABLE "payload_locked_documents_rels" ADD CONSTRAINT "payload_locked_documents_rels_messages_fk" FOREIGN KEY ("messages_id") REFERENCES "public"."messages"("id") ON DELETE cascade ON UPDATE no action;
   ALTER TABLE "payload_locked_documents_rels" ADD CONSTRAINT "payload_locked_documents_rels_expenses_fk" FOREIGN KEY ("expenses_id") REFERENCES "public"."expenses"("id") ON DELETE cascade ON UPDATE no action;
   ALTER TABLE "payload_locked_documents_rels" ADD CONSTRAINT "payload_locked_documents_rels_push_subscriptions_fk" FOREIGN KEY ("push_subscriptions_id") REFERENCES "public"."push_subscriptions"("id") ON DELETE cascade ON UPDATE no action;
@@ -181,6 +214,7 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   CREATE INDEX "payments_partner_idx" ON "payments" USING btree ("partner_id");
   CREATE INDEX "payload_locked_documents_rels_tasks_id_idx" ON "payload_locked_documents_rels" USING btree ("tasks_id");
   CREATE INDEX "payload_locked_documents_rels_shoots_id_idx" ON "payload_locked_documents_rels" USING btree ("shoots_id");
+  CREATE INDEX "payload_locked_documents_rels_references_id_idx" ON "payload_locked_documents_rels" USING btree ("references_id");
   CREATE INDEX "payload_locked_documents_rels_messages_id_idx" ON "payload_locked_documents_rels" USING btree ("messages_id");
   CREATE INDEX "payload_locked_documents_rels_expenses_id_idx" ON "payload_locked_documents_rels" USING btree ("expenses_id");
   CREATE INDEX "payload_locked_documents_rels_push_subscriptions_id_idx" ON "payload_locked_documents_rels" USING btree ("push_subscriptions_id");
@@ -193,15 +227,19 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
 export async function down({ db, payload, req }: MigrateDownArgs): Promise<void> {
   await db.execute(sql`
    ALTER TABLE "tasks" DISABLE ROW LEVEL SECURITY;
+  ALTER TABLE "shoots_props" DISABLE ROW LEVEL SECURITY;
   ALTER TABLE "shoots" DISABLE ROW LEVEL SECURITY;
   ALTER TABLE "shoots_rels" DISABLE ROW LEVEL SECURITY;
+  ALTER TABLE "references" DISABLE ROW LEVEL SECURITY;
   ALTER TABLE "messages" DISABLE ROW LEVEL SECURITY;
   ALTER TABLE "messages_rels" DISABLE ROW LEVEL SECURITY;
   ALTER TABLE "expenses" DISABLE ROW LEVEL SECURITY;
   ALTER TABLE "push_subscriptions" DISABLE ROW LEVEL SECURITY;
   DROP TABLE "tasks" CASCADE;
+  DROP TABLE "shoots_props" CASCADE;
   DROP TABLE "shoots" CASCADE;
   DROP TABLE "shoots_rels" CASCADE;
+  DROP TABLE "references" CASCADE;
   DROP TABLE "messages" CASCADE;
   DROP TABLE "messages_rels" CASCADE;
   DROP TABLE "expenses" CASCADE;
@@ -215,6 +253,8 @@ export async function down({ db, payload, req }: MigrateDownArgs): Promise<void>
   ALTER TABLE "payload_locked_documents_rels" DROP CONSTRAINT "payload_locked_documents_rels_tasks_fk";
   
   ALTER TABLE "payload_locked_documents_rels" DROP CONSTRAINT "payload_locked_documents_rels_shoots_fk";
+  
+  ALTER TABLE "payload_locked_documents_rels" DROP CONSTRAINT "payload_locked_documents_rels_references_fk";
   
   ALTER TABLE "payload_locked_documents_rels" DROP CONSTRAINT "payload_locked_documents_rels_messages_fk";
   
@@ -240,6 +280,7 @@ export async function down({ db, payload, req }: MigrateDownArgs): Promise<void>
   DROP INDEX "users_member_idx";
   DROP INDEX "payload_locked_documents_rels_tasks_id_idx";
   DROP INDEX "payload_locked_documents_rels_shoots_id_idx";
+  DROP INDEX "payload_locked_documents_rels_references_id_idx";
   DROP INDEX "payload_locked_documents_rels_messages_id_idx";
   DROP INDEX "payload_locked_documents_rels_expenses_id_idx";
   DROP INDEX "payload_locked_documents_rels_push_subscriptions_id_idx";
@@ -262,6 +303,7 @@ export async function down({ db, payload, req }: MigrateDownArgs): Promise<void>
   ALTER TABLE "users" DROP COLUMN "member_id";
   ALTER TABLE "payload_locked_documents_rels" DROP COLUMN "tasks_id";
   ALTER TABLE "payload_locked_documents_rels" DROP COLUMN "shoots_id";
+  ALTER TABLE "payload_locked_documents_rels" DROP COLUMN "references_id";
   ALTER TABLE "payload_locked_documents_rels" DROP COLUMN "messages_id";
   ALTER TABLE "payload_locked_documents_rels" DROP COLUMN "expenses_id";
   ALTER TABLE "payload_locked_documents_rels" DROP COLUMN "push_subscriptions_id";

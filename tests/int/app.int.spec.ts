@@ -4,6 +4,7 @@ import type { Payload, PayloadRequest, TypedUser } from 'payload'
 
 import { sql } from '@payloadcms/db-postgres'
 import { getPayload } from 'payload'
+import sharp from 'sharp'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import config from '@/payload.config'
@@ -107,6 +108,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('app for specialists', () => {
       'payments',
       'tasks',
       'shoots',
+      'references',
       'messages',
       'clients',
       'inquiries',
@@ -138,7 +140,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('app for specialists', () => {
   it('keeps specialists out of everything except the app', async () => {
     const access = { user: olenaUser, overrideAccess: false } as const
     const collections = payload.config.collections.filter(
-      ({ slug }) => slug !== 'users' && !slug.startsWith('payload-'),
+      ({ slug }) => slug !== 'users' && slug !== 'references' && !slug.startsWith('payload-'),
     )
     const allowed = async (check: unknown, user: TypedUser | null) =>
       (check as (args: object) => unknown)({ req: { user, payload, headers: new Headers() } })
@@ -315,6 +317,62 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('app for specialists', () => {
     expect((await change(PASSWORD, 'short')).status).toBe(400)
     expect((await change(PASSWORD, 'new-password')).status).toBe(200)
     expect([await login(PASSWORD), await login('new-password')]).toEqual([401, 200])
+  })
+
+  it('shows references and props only to people on the shoot', async () => {
+    const png = await sharp({ create: { width: 2, height: 2, channels: 3, background: 'red' } })
+      .png()
+      .toBuffer()
+    const upload = (name: string, file: object = {}) =>
+      payload.create({
+        collection: 'references',
+        data: {},
+        file: { data: png, mimetype: 'image/png', name, size: png.length, ...file },
+      })
+    const [mine, other] = [await upload('mine.png'), await upload('other.png')]
+    await expect(upload('huge.png', { size: 101 * 1024 * 1024 })).rejects.toThrow('100 МБ')
+    const script = { data: Buffer.from('<svg/>'), mimetype: 'image/svg+xml' }
+    await expect(upload('script.svg', script)).rejects.toThrow()
+
+    const client = await payload.create({
+      collection: 'clients',
+      data: { name: 'Кав’ярня', status: 'active' },
+    })
+    const add = (people: number[], reference: number) =>
+      payload.create({
+        collection: 'shoots',
+        data: {
+          title: 'Меню',
+          client: client.id,
+          startsAt: new Date().toISOString(),
+          status: 'planned',
+          people,
+          references: [reference],
+          props: [{ name: 'Скатертина' }, { name: 'Свічки' }],
+        },
+      })
+    const shoot = await add([olena], mine.id)
+    await add([petro], other.id)
+
+    const seenBy = async (user: TypedUser) => {
+      const { docs } = await payload.find({
+        collection: 'references',
+        user,
+        overrideAccess: false,
+      })
+      return docs.map(({ filename }) => filename)
+    }
+    expect(await seenBy(olenaUser)).toEqual([mine.filename])
+    expect(await seenBy(managerUser)).toHaveLength(2)
+    await expect(
+      payload.find({ collection: 'references', overrideAccess: false }),
+    ).rejects.toThrow()
+
+    const body = { item: shoot.props![1].id, ready: true }
+    expect((await call('/shoots/:id/props', petroUser, shoot.id, body)).status).toBe(404)
+    expect((await call('/shoots/:id/props', olenaUser, shoot.id, body)).status).toBe(200)
+    const { props } = await payload.findByID({ collection: 'shoots', id: shoot.id })
+    expect(props!.map(({ ready }) => ready)).toEqual([false, true])
   })
 
   it('accepts only real push services', async () => {

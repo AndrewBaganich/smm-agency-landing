@@ -7,7 +7,7 @@ import type { User } from '@/payload-types'
 
 import { isOffice } from '../access/authenticated'
 import { requestApproval } from '../tasks/approval'
-import { ownOnly } from './scope'
+import { ownOnly, ownShoots } from './scope'
 
 const error = (message: string, status: number) => Response.json({ error: message }, { status })
 const text = (value: unknown, maxLength: number) =>
@@ -25,6 +25,23 @@ const appEndpoint = (
     const body = await req.json?.().catch(() => null)
     return run(req, req.user as User, body || {})
   },
+})
+
+/** POST /api/app/shoots/:id/props: ticks one item of a shoot's props, or unticks it. */
+const tickProp = appEndpoint('/shoots/:id/props', async ({ payload, routeParams }, user, body) => {
+  const id: Where = { id: { equals: Number(routeParams?.id) || 0 } }
+  const { totalDocs } = await payload.count({
+    collection: 'shoots',
+    where: { and: [id, ownShoots(user)] },
+  })
+  if (totalDocs === 0) return error('Зйомку не знайдено', 404)
+
+  // Only this row changes, so that two people can tick different items at once
+  const { rows } = await payload.db.drizzle.execute(sql`
+    UPDATE "shoots_props" SET "ready" = ${body.ready === true}
+    WHERE "id" = ${String(body.item)} AND "_parent_id" = ${Number(routeParams?.id)}
+    RETURNING "id"`)
+  return rows.length ? Response.json({ ok: true }) : error('Цього реквізиту вже немає', 404)
 })
 
 /** The same, only for people who handle requests and payments. */
@@ -207,6 +224,7 @@ export const appEndpoints = [
   takeInquiry,
   closeInquiry,
   updatePayment,
+  tickProp,
   subscribe,
   unsubscribe,
 ]

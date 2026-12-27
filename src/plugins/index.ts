@@ -5,7 +5,7 @@ import { seoPlugin } from '@payloadcms/plugin-seo'
 import { searchPlugin } from '@payloadcms/plugin-search'
 import { vercelBlobStorage } from '@payloadcms/storage-vercel-blob'
 import { Plugin } from 'payload'
-import { authenticated } from '@/access/authenticated'
+import { authenticated, canOpenAdmin, isStaff } from '@/access/authenticated'
 import { revalidateRedirects } from '@/hooks/revalidateRedirects'
 import { GenerateTitle, GenerateURL } from '@payloadcms/plugin-seo/types'
 import { FixedToolbarFeature, HeadingFeature, lexicalEditor } from '@payloadcms/richtext-lexical'
@@ -32,7 +32,14 @@ export const plugins: Plugin[] = [
     collections: { media: true },
     token: process.env.BLOB_READ_WRITE_TOKEN,
     // Upload from the browser straight to Blob: Vercel limits request bodies to 4.5 MB
-    clientUploads: true,
+    clientUploads: { access: ({ req }) => isStaff(req.user) },
+  }),
+  vercelBlobStorage({
+    collections: { references: true },
+    token: process.env.BLOB_READ_WRITE_TOKEN,
+    // Blob addresses are public, so these can't be guessed. It also lets two files have one name.
+    addRandomSuffix: true,
+    clientUploads: { access: ({ req }) => canOpenAdmin(req.user) },
   }),
   redirectsPlugin({
     collections: ['pages', 'posts'],
