@@ -407,6 +407,70 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('app for specialists', () => {
     await vi.waitFor(() => expect(sentTo('petro')).toHaveLength(2))
   })
 
+  it('sends the phone app only what the person may see', async () => {
+    const addClient = (name: string, manager: number) =>
+      payload.create({ collection: 'clients', data: { name, manager, status: 'active' } })
+    const cafe = await addClient('Кав’ярня', olena)
+    const bar = await addClient('Бар', petro)
+    await addTask({ title: 'Своя', assignee: olena, client: cafe.id, dueDate: '2026-12-29' })
+    await addTask({ title: 'Чужа', assignee: petro, client: bar.id })
+    await addTask({ title: 'Зроблена', assignee: olena, status: 'done' })
+    const startsAt = new Date(Date.now() + 86400000).toISOString()
+    const shoot = { startsAt, status: 'planned' as const, people: [petro] }
+    const props = [{ name: 'Чашки' }]
+    for (const [title, client] of [
+      ['Меню', cafe.id],
+      ['Коктейлі', bar.id],
+    ] as const) {
+      await payload.create({ collection: 'shoots', data: { ...shoot, title, client, props } })
+    }
+    await payload.create({
+      collection: 'inquiries',
+      data: { name: 'Ірина', phone: '+380670000002', channel: 'site', status: 'new' },
+    })
+    const payment = { client: String(cafe.id), service: 'SMM', dueDate: '2026-12-30' }
+    const add = async (body: object, user: TypedUser | null = managerUser) =>
+      (await call('/payments', user, undefined, body)).status
+    expect([await add(payment, null), await add(payment, olenaUser)]).toEqual([401, 403])
+    expect(await add({ ...payment, client: '999999' })).toBe(400)
+    expect(await add({ ...payment, amount: '-5' })).toBe(400)
+    expect(await add({ ...payment, dueDate: '' })).toBe(400)
+    expect(await add({ ...payment, amount: '15000', repeat: true })).toBe(200)
+
+    expect((await call('/data', null)).status).toBe(401)
+    const load = async (user: TypedUser) => (await call('/data', user)).json()
+    const titles = (list: { title: string }[]) => list.map(({ title }) => title)
+
+    const smm = await load(olenaUser)
+    expect(titles(smm.tasks)).toEqual(['Своя'])
+    expect(smm.tasks[0]).toMatchObject({
+      day: '2026-12-29',
+      client: 'Кав’ярня',
+      canAskClient: false,
+    })
+    // A shoot of her own client, which someone else does
+    expect(smm.shoots).toMatchObject([{ title: 'Меню', mine: false, people: ['Петро'] }])
+    expect(smm.clients).toMatchObject([{ name: 'Кав’ярня' }])
+    expect([smm.office, smm.choices]).toEqual([null, null])
+
+    const photographer = await load(petroUser)
+    expect(titles(photographer.tasks)).toEqual(['Чужа'])
+    expect(titles(photographer.shoots).sort()).toEqual(['Коктейлі', 'Меню'])
+    expect(photographer.shoots[0]).toMatchObject({ mine: true, props: [{ ready: false }] })
+
+    const manager = await load(managerUser)
+    expect([manager.tasks, manager.shoots, manager.clients]).toEqual([[], [], []])
+    expect(manager.office).toMatchObject({
+      inquiries: [{ name: 'Ірина', channel: 'Сайт', isNew: true }],
+      payments: [{ client: 'Кав’ярня', amount: 15000, day: '2026-12-30', paid: false, share: 0 }],
+    })
+    expect(manager.choices.team).toHaveLength(2)
+    // No password hashes, sessions or Telegram ids
+    expect(JSON.stringify([smm, photographer, manager])).not.toMatch(
+      /hash|salt|session|telegramChatId/i,
+    )
+  })
+
   it('shows references and props only to people on the shoot', async () => {
     const png = await sharp({ create: { width: 2, height: 2, channels: 3, background: 'red' } })
       .png()

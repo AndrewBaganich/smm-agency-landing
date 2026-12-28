@@ -9,6 +9,7 @@ import { canOpenAdmin, isOffice } from '../access/authenticated'
 import { MIN_PASSWORD_LENGTH } from '../collections/Users'
 import { dayToISO, kyivTime } from '../payments/dates'
 import { requestApproval } from '../tasks/approval'
+import { loadAppData } from './data'
 import { ownOnly, ownShoots } from './scope'
 
 const error = (message: string, status: number) => Response.json({ error: message }, { status })
@@ -175,6 +176,41 @@ const addShoot = planningEndpoint('/shoots', async ({ payload }, _, body) => {
   return Response.json({ ok: true })
 })
 
+/** POST /api/app/payments: adds a payment that a client owes. */
+const addPayment = officeEndpoint('/payments', async ({ payload }, _, body) => {
+  const [service, day] = [text(body.service, 200), text(body.dueDate, 10)]
+  const client = Number(body.client) || 0
+  const amount = body.amount ? Number(body.amount) : undefined
+  if (!(await exists(payload, 'clients', [client]))) return error('Виберіть клієнта', 400)
+  if (!service) return error('Напишіть, за що платить клієнт', 400)
+  if (amount !== undefined && !(amount > 0 && amount < 1e9)) return error('Перевірте суму', 400)
+  if (!day || !/^\d{4}-\d\d-\d\d$/.test(day)) return error('Вкажіть дату оплати', 400)
+
+  await payload.create({
+    collection: 'payments',
+    data: {
+      client,
+      service,
+      amount,
+      dueDate: dayToISO(day),
+      repeat: body.repeat === true,
+      status: 'unpaid',
+    },
+  })
+  return Response.json({ ok: true })
+})
+
+/** GET /api/app/data: everything that the phone app shows to this person. */
+const appData: Endpoint = {
+  path: '/app/data',
+  method: 'get',
+  handler: async ({ payload, user }) => {
+    if (!user) return error('Увійдіть ще раз', 401)
+    const data = await loadAppData(payload, user as User)
+    return Response.json(data, { headers: { 'Cache-Control': 'private, no-store' } })
+  },
+}
+
 const findOwnTask = async ({ payload, routeParams }: PayloadRequest, user: User) => {
   const id: Where = { id: { equals: Number(routeParams?.id) || 0 } }
   const { docs } = await payload.find({
@@ -299,6 +335,8 @@ export const appEndpoints = [
   changePassword,
   addTask,
   addShoot,
+  addPayment,
+  appData,
   updateTask,
   askApproval,
   takeInquiry,
